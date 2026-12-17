@@ -129,6 +129,20 @@ static void drawChevronRight(Adafruit_GFX &g, int x, int y, int)
 const Icon ICON_CHEVRON_LEFT  = makeIcon(7, 11, drawChevronLeft);
 const Icon ICON_CHEVRON_RIGHT = makeIcon(7, 11, drawChevronRight);
 
+// ============================ List icons (8 x 8 bitmaps) ============================
+
+static const uint8_t SM_WIFI[] = {0x00, 0x3C, 0x42, 0x99, 0x24, 0x08, 0x00, 0x00};
+static const uint8_t SM_INFO[] = {0x30, 0x30, 0x00, 0x30, 0x30, 0x30, 0x30, 0x30};
+
+const Icon ICON_SM_WIFI = makeBitmapIcon(8, 8, SM_WIFI);
+const Icon ICON_SM_INFO = makeBitmapIcon(8, 8, SM_INFO);
+
+// ============================ Header ============================
+
+// Back marker: 2 px stroke "<", 5 x 7.
+static const uint8_t BACK[] = {0x18, 0x30, 0x60, 0xC0, 0x60, 0x30, 0x18};
+const Icon ICON_BACK = makeBitmapIcon(5, 7, BACK);
+
 // ============================ Status icons ============================
 
 // Four bars of rising height. Missing bars are dots; 0 bars adds a slash.

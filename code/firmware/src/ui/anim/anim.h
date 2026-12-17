@@ -8,7 +8,7 @@
 //
 //   static Anim a;
 //   a.slideIn(ANIM_LEFT);                  // in onButton / onEnter
-//   drawIconAnim(d, ICON_X, x, y, a);      // in draw()
+//   drawIconAnim(d, ICON_FOO, x, y, a);    // in draw()
 //
 // The UI redraws at ~30 fps only while something drawn through here is still moving.
 
@@ -41,3 +41,4 @@ void drawTextAnim(Adafruit_GFX &g, const char *text, int x, int y, const Anim &a
 // Frame loop support: true if the last draw included anything still animating.
 void animFrameBegin();
 bool animFrameActive();
+void animRequestFrame();             // for widgets with their own tweens: ask for another redraw

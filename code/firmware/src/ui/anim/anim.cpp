@@ -6,6 +6,7 @@ static bool frameActive = false;
 
 void animFrameBegin() { frameActive = false; }
 bool animFrameActive() { return frameActive; }
+void animRequestFrame() { frameActive = true; }
 
 // ---- presets ----
 

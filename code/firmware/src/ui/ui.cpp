@@ -47,7 +47,7 @@ void uiRender()
   d.clearDisplay();
   if (const Page *p = uiPage())
   {
-    drawHeader(p->name);
+    drawHeader(p->name, depth > 1);
     p->draw();
   }
   d.display();

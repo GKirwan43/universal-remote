@@ -53,6 +53,13 @@ extern const Icon ICON_POWER;
 extern const Icon ICON_CHEVRON_LEFT;
 extern const Icon ICON_CHEVRON_RIGHT;
 
+// ---- List icons (8 x 8, for ui/widgets/list) ----
+extern const Icon ICON_SM_WIFI;
+extern const Icon ICON_SM_INFO;
+
+// ---- Header ----
+extern const Icon ICON_BACK;                // 5 x 7, "<" shown when Back is available
+
 // ---- Status bar (take a value) ----
 extern const Icon ICON_WIFI;                // 11 x 8, value = bars: 0 = disconnected, 1..4
 extern const Icon ICON_BATTERY;             // 15 x 7, value = percent 0..100
