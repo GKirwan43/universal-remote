@@ -30,9 +30,10 @@ archive/oled_only_case/  the first, simpler OLED-only case (kept for reference)
 
 ## Overall size
 
-- **46 x 100 x 16.5 mm** (W x H x D): body 14.5 mm deep + lid 2 mm.
+- **49 x 100 x 16.5 mm** (W x H x D): body 14.5 mm deep + lid 2 mm.
 - Depth is set by the stack behind the OLED: OLED PCB back at z = 5.2, clip teeth to z = 6.95, 0.25 mm gap, battery 7.0 mm, 0.3 mm clearance, lid 2.0 mm. The button side (5 mm switches, deck, trimmed legs) ends at z = 12.5, 2 mm short of the lid, so taller switches are not the limit any more.
 - Top to bottom inside: OLED (battery behind it), 5 mm gap, buttons + deck, then the XIAO. The battery sits 2 mm above the deck's top edge (`wire_gap`, a channel for the wires) and 1.4 mm below the top lid posts.
+- **Side wire channels:** 3 mm open on the left and right of the button deck (`side_wire`), 3.4 mm beside the deck screw posts, for the display and battery wires. Raising `side_wire` by 1 mm makes the case 2 mm wider. See `previews/wire_channels.png` (wires in red).
 - Screen window: 22.744 x 11.864 mm (lit area 21.744 x 10.864 plus 0.5 mm margin each side), with a 1.2 mm rounded edge curving into it (`win_round`).
 - **Rounded edges:** 3 mm round-over around the front face (`edge_front`), 2 mm around the back (`edge_back`), 0.6 mm on the button cap tops (`edge_cap`). The front and back faces print face-down, so each curve finishes in a 45-degree bevel where it meets the bed (`edge_bed_angle`; set it to 0 for a perfectly round edge, which needs supports or a resin printer). See `previews/rounded_edges.png`.
 - The glass sits **1.7 mm** behind the front face (was 2.5 mm): the wall in front of the display is 1.6 mm (`win_wall`; 1.0 mm was too thin). The rest of the front wall stays 2.4 mm so the button caps keep their guide depth. Lower `win_wall` to bring the screen closer, raise it for a stiffer bezel.
@@ -111,7 +112,7 @@ Wire each switch between its pin and GND (one shared ground bus) and use `INPUT_
 - Use one leg from each side of each switch (confirm with a multimeter: continuity only while pressed).
 - Battery: the XIAO charges the LiPo itself (380 mA fast / 40 mA trickle per the Seeed wiki). Consider a small JST pigtail soldered to the BAT+/BAT- pads so the battery can be unplugged. **Check battery polarity with a multimeter before connecting**: many packs are wired opposite to the JST standard.
 - Add hot glue or Kapton as strain relief on the XIAO pads.
-- **Wire routing (new layout):** the battery fills the width behind the OLED. Its leads come out of one 25 mm end; bend them straight down (1.0 mm room at each end, `bat_end`) into the 2 mm channel between the battery and the deck's top edge, then run them behind the deck to the XIAO. The OLED's 4 wires leave its top-edge pads; solder them **flat** to the PCB (there is only ~2 mm between the PCB back and the battery), then run them down past the battery's end or in front of it, through the same channel.
+- **Wire routing (new layout):** the battery nearly fills the width behind the OLED. Its leads come out of one 25 mm end; bend them straight down (2.5 mm room at each end) into the 2 mm channel between the battery and the deck's top edge, then run them down either side of the deck (3 mm channels, `side_wire`) to the XIAO. The OLED's 4 wires leave its top-edge pads; solder them **flat** to the PCB (there is only ~2 mm between the PCB back and the battery), then run them down past the battery's end or in front of it, through the same channel and down the side of the deck.
 - Put a layer of Kapton tape on the back of the OLED PCB so the battery never presses on its solder joints.
 
 ## Printing

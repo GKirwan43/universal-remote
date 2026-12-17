@@ -92,6 +92,8 @@ bat_z  = 0.3;                                   // clearance behind the battery 
 oled_back = 1.5;  // room behind the OLED PCB for its back-side parts + flat-soldered wires
 bat_gap   = 0.25; // gap between the OLED clip teeth / OLED back parts and the battery face
 wire_gap  = 2.0;  // channel between the deck's top edge and the battery for wires
+side_wire = 3.0;  // open channel down each side, between the deck's edge and the side wall, for the display + battery
+                  // wires (raise for thicker wire: the case gets 2 mm wider per 1 mm)
 
 /* ---------------- Inserts + screws (M2 x 2 mm inserts, M2 x 6 screws) ---------------- */
 // Deck + lid posts use M2 heat-set inserts (2 mm long). The 4 OLED posts are separate (post_d, self-tapping M1.6).
@@ -121,7 +123,9 @@ edge_bed_angle = 45;
 fl_w  = cap_w + fl_extra;                      // flange size
 deck_mb  = 1.5;   // deck margin below the button cluster
 xiao_gap = 1.9;   // between the XIAO and the deck's bottom edge: the latch and its travel fit in here
-cav_w = max(pcb_w + 2*fit, bat_w + 2*bat_end, 2*btn_px + fl_w + 1.0);
+deck_px = 16.3;                                // X of the lower deck posts (the screws beside the Down button)
+deck_w  = 2*(deck_px + ipost_d/2 + 0.4);       // just covers the posts; does NOT follow the case width, so the side channels stay open
+cav_w = max(pcb_w + 2*fit, bat_w + 2*bat_end, 2*btn_px + fl_w + 1.0, deck_w + 2*side_wire);
 // The XIAO's PCB end reaches into the bottom wall (so the USB-C shell ends flush with the outside face).
 usb_in = max(0, wall - usb_over);              // how far the PCB end sits inside the bottom wall
 // top -> bottom: OLED, gap, buttons, deck margin, XIAO (USB at the bottom wall). The battery is behind the OLED.
@@ -159,15 +163,13 @@ sw_top  = front_t + fl_t + cap_gap;            // z of the switch stem tip
 // deck
 deck_t  = 2.0;
 deck_z0 = sw_top + sw_h;                       // front face of the deck
-deck_w  = cav_w - 0.6;
 deck_y0 = cl_bot - deck_mb;   deck_y1 = cl_top;   // top edge level with the top flanges (the battery sits above it)
 deck_h  = deck_y1 - deck_y0;  deck_cy = (deck_y0 + deck_y1)/2;
-deck_px = 16.3;
 deck_yb = cl_bot + 5.5;     // lower deck posts sit beside the Down button, clear of the L/R row
 // 3 deck posts: two lower ones + one in the empty top-row slot (top-right as seen from the front).
 // The Back corner of the deck is backed up by a stop on the lid instead of a 4th post.
 DECK_POSTS = [[-deck_px, deck_yb], [deck_px, deck_yb], [-btn_px, yc + btn_py]];
-deck_stop   = [btn_px + sw/2 + 2.8, yc + btn_py + sw/2 + 1.6];   // beside the Back switch legs
+deck_stop   = [btn_px + sw/2 + 2.0, yc + btn_py + sw/2 + 1.6];   // beside the Back switch legs
 deck_stop_d = 3.0;
 
 // depth stack: battery behind the OLED decides the depth
@@ -194,6 +196,8 @@ bat_y1 = bat_y0 + bat_l;                                         // battery top 
 $fn = 40;
 
 echo(str("Case outside: ", out_w, " x ", out_h, " x ", body_d + lid_t, " mm (W x H x D)"));
+echo(str("Side wire channels: ", (cav_w - deck_w)/2, " mm beside the deck, ", cav_w/2 - deck_px - ipost_d/2,
+         " mm beside the deck posts, ", (cav_w - bat_w)/2, " mm at each battery end"));
 echo(str("Window: ", win_w, " x ", win_h, " mm, centre Y = ", win_cy - 0));
 echo(str("Switch stem tip at z=", sw_top, " (", cap_gap, " mm behind the cap flange); deck front at z=", deck_z0));
 echo(str("Cap: head ", cap_w, " mm in a ", cap_w + 2*cap_clr, " mm hole, flange ", fl_w, " mm, total height ", fl_t + head_h, " mm"));
