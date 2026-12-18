@@ -8,4 +8,5 @@ struct Page
   void (*draw)();                   // draw into the body area (y >= BODY_Y) via display()
   void (*onButton)(Button b);       // button press while this page is on top (may be null)
   void (*onEnter)();                // called when the page becomes visible (may be null)
+  bool titleOnly = false;           // header: name centred, no back marker or status icons
 };

@@ -8,6 +8,16 @@
 static constexpr int TEXT_Y = (HEADER_H - FONT_H) / 2;   // centre the text in the band
 static constexpr int BACK_GAP = 4;                         // px between "<" and the title
 
+void drawHeaderTitle(const char *pageName)
+{
+  auto &d = display();
+  d.setTextSize(1);
+  d.setTextColor(SSD1306_WHITE);
+  d.setTextWrap(false);
+  d.setCursor((SCREEN_W - textWidth(pageName)) / 2, (HEADER_H - FONT_INK_H + 1) / 2);   // rounds down-screen
+  d.print(pageName);
+}
+
 void drawHeader(const char *pageName, bool canGoBack)
 {
   auto &d = display();

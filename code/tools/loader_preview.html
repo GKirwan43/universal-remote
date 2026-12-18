@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLED loader gallery (128x64)</title>
+<style>
+  :root { --fg:#ffffff; --bg:#000000; --page:#0c0c0f; --card:#15151a; --line:#2a2a33; --txt:#e8e8ee; --dim:#8a8a98; --accent:#6ea8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--txt); font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif; }
+  header { padding:22px 24px 10px; max-width:1300px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:22px; font-weight:650; letter-spacing:.2px; }
+  header p { margin:0; color:var(--dim); }
+  .bar { position:sticky; top:0; z-index:5; background:rgba(12,12,15,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .bar-in { max-width:1300px; margin:0 auto; padding:10px 24px; display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center; }
+  .grp { display:flex; align-items:center; gap:8px; color:var(--dim); font-size:13px; }
+  button, .chip { font:inherit; color:var(--txt); background:#1d1d24; border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; }
+  button:hover { border-color:#4a4a58; }
+  button.on { background:#26324a; border-color:var(--accent); }
+  .sw { width:22px; height:22px; border-radius:50%; padding:0; border:2px solid var(--line); }
+  .sw.on { border-color:#fff; }
+  input[type=range] { accent-color:var(--accent); }
+  main { max-width:1300px; margin:0 auto; padding:18px 24px 60px; display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; cursor:pointer; position:relative; transition:border-color .15s, transform .15s; }
+  .card:hover { border-color:#505064; transform:translateY(-2px); }
+  .card.picked { border-color:#f5c542; }
+  .card.picked::after { content:"★"; position:absolute; top:14px; right:16px; color:#f5c542; font-size:18px; text-shadow:0 0 6px #000; }
+  canvas { display:block; width:100%; aspect-ratio:2/1; image-rendering:pixelated; background:var(--bg); border-radius:6px; border:1px solid #000; }
+  .card h3 { margin:10px 2px 2px; font-size:15px; font-weight:600; }
+  .card p { margin:0 2px 2px; color:var(--dim); font-size:12.5px; }
+  .num { color:var(--dim); font-weight:400; margin-right:6px; }
+  #ov { position:fixed; inset:0; background:rgba(0,0,0,.82); display:none; align-items:center; justify-content:center; z-index:20; padding:20px; }
+  #ov.show { display:flex; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; width:min(860px,100%); }
+  .stage { position:relative; }
+  #big { width:100%; }
+  #grid { position:absolute; inset:0; pointer-events:none; display:none; border-radius:6px;
+    background-image:linear-gradient(to right, rgba(0,0,0,.55) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,.55) 1px, transparent 1px); }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px; }
+  .row .sp { flex:1; }
+  .panel h2 { margin:0 0 2px; font-size:19px; }
+  .panel p { margin:0; color:var(--dim); }
+  .pick { background:#3a2f0b; border-color:#f5c542; }
+  footer { max-width:1300px; margin:0 auto; padding:0 24px 40px; color:var(--dim); font-size:12.5px; }
+  kbd { background:#22222a; border:1px solid var(--line); border-radius:4px; padding:0 5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Loader gallery <span style="color:var(--dim);font-weight:400">· 128×64, 1-bit</span></h1>
+  <p>54 unique loaders (37 subtle, 17 flashy), none of them a spinning circle. Click one to enlarge it, then hit “Pick this one”.</p>
+</header>
+
+<div class="bar"><div class="bar-in">
+  <div class="grp">Show <button class="flt on" data-f="subtle">Subtle</button><button class="flt" data-f="tile">Tiles</button><button class="flt" data-f="flashy">Flashy</button><button class="flt" data-f="all">All</button></div>
+  <div class="grp">Colour <span id="themes"></span></div>
+  <div class="grp">Speed <input id="speed" type="range" min="0.2" max="2.5" step="0.05" value="1"><span id="speedv">1.0×</span></div>
+  <button id="invert">Invert</button>
+  <button id="pause">Pause</button>
+  <div class="grp" id="pickedInfo"></div>
+</div></div>
+
+<main id="list"></main>
+
+<div id="ov">
+  <div class="panel">
+    <div class="stage"><canvas id="big" width="128" height="64"></canvas><div id="grid"></div></div>
+    <div class="row">
+      <div><h2 id="ovName"></h2><p id="ovDesc"></p></div>
+      <span class="sp"></span>
+      <button id="gridBtn">Pixel grid</button>
+      <button id="prev">◀</button><button id="next">▶</button>
+      <button id="pickBtn" class="pick">Pick this one</button>
+      <button id="close">Close</button>
+    </div>
+    <p style="margin-top:10px;font-size:12px"><kbd>←</kbd> <kbd>→</kbd> browse · <kbd>Space</kbd> pause · <kbd>Esc</kbd> close</p>
+  </div>
+</div>
+
+<footer>
+  Every loader is drawn only with pixel / line / rect primitives into a 128×64 1-bit buffer, so each one ports straight to
+  <code>display().drawPixel / drawLine / fillRect</code> in the firmware. Tell me which you like and I'll write the C++ for it.
+</footer>
+
+<script>
+const W = 128, H = 64;
+
+/* ---------- 1-bit buffer ---------- */
+class G {
+  constructor() { this.b = new Uint8Array(W * H); }
+  clear() { this.b.fill(0); }
+  px(x, y, v = 1) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return; this.b[y * W + x] = v; }
+  line(x0, y0, x1, y1) {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let e = dx + dy, n = 0;
+    while (n++ < 600) {
+      this.px(x0, y0);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * e;
+      if (e2 >= dy) { e += dy; x0 += sx; }
+      if (e2 <= dx) { e += dx; y0 += sy; }
+    }
+  }
+  fillRect(x, y, w, h) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j); }
+  rect(x, y, w, h) { this.line(x, y, x + w - 1, y); this.line(x, y + h - 1, x + w - 1, y + h - 1); this.line(x, y, x, y + h - 1); this.line(x + w - 1, y, x + w - 1, y + h - 1); }
+}
+const tri = x => 1 - Math.abs((((x % 2) + 2) % 2) - 1);           // 0..1..0, period 2
+const fract = x => x - Math.floor(x);
+const hash = n => fract(Math.sin(n * 127.1 + 311.7) * 43758.5453);
+const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mod = (a, n) => ((a % n) + n) % n;
+function bayer8(x, y) {                                           // 0..63 ordered-dither threshold
+  let v = 0;
+  for (let i = 0; i < 3; i++) { const bx = (x >> i) & 1, by = (y >> i) & 1; v = v * 4 + ((bx ^ by) * 1 + by * 2); }
+  // reverse-interleave trick above gives a valid 8x8 Bayer-like matrix
+  return v;
+}
+
+/* ---------- 5x7 font for the glitch loader ---------- */
+const FONT = {
+  L:["10000","10000","10000","10000","10000","10000","11111"],
+  O:["01110","10001","10001","10001","10001","10001","01110"],
+  A:["01110","10001","10001","11111","10001","10001","10001"],
+  D:["11110","10001","10001","10001","10001","10001","11110"],
+  I:["01110","00100","00100","00100","00100","00100","01110"],
+  N:["10001","11001","10101","10011","10001","10001","10001"],
+  G:["01110","10001","10000","10111","10001","10001","01111"],
+};
+
+/* ---------- Hilbert curve points ---------- */
+function d2xy(n, d) {
+  let x = 0, y = 0, t = d;
+  for (let s = 1; s < n; s *= 2) {
+    const rx = 1 & (t >> 1), ry = 1 & (t ^ rx);
+    if (ry === 0) { if (rx === 1) { x = s - 1 - x; y = s - 1 - y; } const tmp = x; x = y; y = tmp; }
+    x += s * rx; y += s * ry; t >>= 2;
+  }
+  return [x, y];
+}
+const HIL = Array.from({ length: 256 }, (_, i) => { const [x, y] = d2xy(16, i); return [34 + x * 4, 2 + y * 4]; });
+
+const DIG = {
+  "0":["01110","10001","10011","10101","11001","10001","01110"], "1":["00100","01100","00100","00100","00100","00100","01110"],
+  "2":["01110","10001","00001","00010","00100","01000","11111"], "3":["11110","00001","00001","01110","00001","00001","11110"],
+  "4":["00010","00110","01010","10010","11111","00010","00010"], "5":["11111","10000","11110","00001","00001","10001","01110"],
+  "6":["00110","01000","10000","11110","10001","10001","01110"], "7":["11111","00001","00010","00100","01000","01000","01000"],
+  "8":["01110","10001","10001","01110","10001","10001","01110"], "9":["01110","10001","10001","01111","00001","00010","01100"],
+  "%":["11001","11010","00010","00100","01000","01011","10011"],
+};
+function glyph(g, gl, x, y, sc) { for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (gl[r][c] === "1") g.fillRect(x + c * sc, y + r * sc, sc, sc); }
+function sqRing(g, cx, cy, r, step) { for (let i = -r; i <= r; i++) { if (i % step) continue; g.px(cx + i, cy - r); g.px(cx + i, cy + r); g.px(cx - r, cy + i); g.px(cx + r, cy + i); } }
+
+const tileC = (g, cx, cy, s) => g.fillRect(Math.round(cx - s / 2), Math.round(cy - s / 2), s, s);
+const flipC = q => Math.cos((q < 1 ? q : q < 2 ? 1 : q < 3 ? q - 1 : 2) * Math.PI);        // q in [0,4)
+function flipTile(g, cx, cy, full, c) {
+  const w = Math.max(1, Math.round(Math.abs(c) * full)), x = Math.round(cx - w / 2), y = Math.round(cy - full / 2);
+  if (c > 0) g.fillRect(x, y, w, full); else g.rect(x, y, Math.max(w, 2), full);
+}
+function ringTrail(g, order, cols, pitch, cx0, cy0, k, sizes) {
+  order.forEach((cell, n) => { const age = mod(k - n, order.length); tileC(g, cx0 + (cell % cols) * pitch, cy0 + Math.floor(cell / cols) * pitch, age < sizes.length ? sizes[age] : 1); });
+}
+function slideTiles(g, order, cols, rows, pitch, full, cx0, cy0, kf) {
+  const N = order.length, k = Math.floor(kf), f = ease(fract(kf)), e = order[k % N], nx = order[(k + 1) % N];
+  const pos = c => [cx0 + (c % cols) * pitch, cy0 + Math.floor(c / cols) * pitch];
+  for (let c = 0; c < cols * rows; c++) {
+    if (c === e) continue;
+    let [x, y] = pos(c);
+    if (c === nx) { const [ex, ey] = pos(e); x += (ex - x) * f; y += (ey - y) * f; }
+    tileC(g, x, y, full);
+  }
+}
+
+/* ---------- Loaders ---------- */
+const LOADERS = [
+
+{ name: "Equalizer", desc: "16 bouncing level bars with floating peak caps. Very iPod.",
+  draw(g, t) {
+    for (let i = 0; i < 16; i++) {
+      const a = Math.sin(t * 3.1 + i * .7) * .5 + .5, b = Math.sin(t * 1.9 + i * .31 + 1) * .5 + .5;
+      const h = Math.round(4 + a * b * 44 + Math.sin(t * 9 + i) * 2);
+      const x = 9 + i * 7;
+      g.fillRect(x, 58 - h, 5, h);
+      g.fillRect(x, 58 - h - 4, 5, 1);
+    }
+    g.line(6, 60, 121, 60);
+  } },
+
+{ name: "Chasing snakes", desc: "Two tapered snakes race around a dotted border.",
+  draw(g, t) {
+    const x0 = 3, y0 = 3, x1 = 124, y1 = 60, w = x1 - x0, h = y1 - y0, P = 2 * (w + h);
+    const pos = d => { d = mod(d, P);
+      if (d < w) return [x0 + d, y0]; d -= w;
+      if (d < h) return [x1, y0 + d]; d -= h;
+      if (d < w) return [x1 - d, y1]; d -= w;
+      return [x0, y1 - d]; };
+    for (let d = 0; d < P; d += 4) { const p = pos(d); g.px(p[0], p[1]); }
+    const head = t * 130;
+    for (const [off, len] of [[0, 80], [P / 2, 55]]) {
+      for (let k = 0; k < len; k++) {
+        const p = pos(head + off - k), s = k < len * .55 ? 2 : 1;
+        g.fillRect(p[0] - (s - 1), p[1] - (s - 1), s, s);
+      }
+    }
+  } },
+
+{ name: "Data rain", desc: "Falling columns with fading trails. Matrix vibes without the green.",
+  draw(g, t) {
+    for (let i = 0; i < 32; i++) {
+      const spd = 28 + hash(i) * 55, off = hash(i + 9) * 300, cyc = 64 + 46;
+      const y = ((t * spd + off) % cyc) - 6, x = i * 4 + 1;
+      g.fillRect(x, y, 2, 2);
+      for (let k = 1; k <= 20; k++) {
+        const yy = y - k * 2;
+        if (k < 6) { g.px(x, yy); g.px(x + 1, yy); }
+        else if (k % 2 === 0 && hash(i * 31 + k + Math.floor(t * 3)) > .25) g.px(x, yy);
+      }
+    }
+  } },
+
+{ name: "Dither wave", desc: "A density wave rolls across the screen using an ordered-dither matrix, which gives a faux grayscale on 1-bit.",
+  draw(g, t) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const d = .5 + .5 * Math.sin(x * .055 + y * .035 - t * 3) * (.6 + .4 * Math.sin(t * .8 + y * .08));
+      if (d * 64 > bayer8(x, y)) g.px(x, y);
+    }
+  } },
+
+{ name: "Lonely pong", desc: "A ball and two paddles playing themselves forever.",
+  draw(g, t) {
+    const bx = tt => 6 + tri(tt * .62) * 114, by = tt => 2 + tri(tt * .43 + .3) * 59;
+    for (let y = 0; y < H; y += 6) g.fillRect(63, y, 1, 3);
+    for (let k = 7; k >= 1; k--) g.px(bx(t - k * .03), by(t - k * .03));
+    const x = bx(t), y = by(t);
+    g.fillRect(x - 1, y - 1, 3, 3);
+    g.fillRect(2, clamp(by(t + .08) - 7, 0, 50), 2, 14);
+    g.fillRect(124, clamp(by(t + .08) - 7, 0, 50), 2, 14);
+  } },
+
+{ name: "Heartbeat", desc: "ECG monitor sweep. A bright head writes the trace and wipes the old one.",
+  draw(g, t) {
+    const pts = [[0,0],[8,0],[11,-4],[14,0],[20,0],[22,5],[25,-24],[28,14],[30,0],[38,0],[43,-7],[48,0],[56,0]];
+    const f = x => { const p = mod(x, 56); for (let i = 1; i < pts.length; i++) if (p <= pts[i][0]) { const a = pts[i-1], b = pts[i]; return 34 + a[1] + (b[1] - a[1]) * (p - a[0]) / (b[0] - a[0]); } return 34; };
+    const head = (t * 75) % W;
+    let py = f(0);
+    for (let x = 0; x < W; x++) {
+      const y = f(x), ahead = mod(x - head, W);                    // distance ahead of head
+      if (ahead > 14 || ahead === 0) { if (x > 0) g.line(x - 1, py, x, y); else g.px(x, y); }
+      py = y;
+    }
+    g.fillRect(head - 1, f(head) - 1, 3, 3);
+  } },
+
+{ name: "Wireframe cube", desc: "A cube spinning inside a counter-rotating cube. Real perspective projection.",
+  draw(g, t) {
+    const V = []; for (let i = 0; i < 8; i++) V.push([(i & 1) * 2 - 1, ((i >> 1) & 1) * 2 - 1, ((i >> 2) & 1) * 2 - 1]);
+    const E = []; for (let i = 0; i < 8; i++) for (let b = 0; b < 3; b++) if (!(i & (1 << b))) E.push([i, i | (1 << b)]);
+    const cube = (size, ax, ay, az) => {
+      const P = V.map(([x, y, z]) => {
+        let [a, b] = [x * Math.cos(ay) + z * Math.sin(ay), -x * Math.sin(ay) + z * Math.cos(ay)]; x = a; z = b;
+        [a, b] = [y * Math.cos(ax) - z * Math.sin(ax), y * Math.sin(ax) + z * Math.cos(ax)]; y = a; z = b;
+        [a, b] = [x * Math.cos(az) - y * Math.sin(az), x * Math.sin(az) + y * Math.cos(az)]; x = a; y = b;
+        const p = 5 / (5 + z * .9); return [64 + x * size * p, 32 + y * size * p];
+      });
+      for (const [a, b] of E) g.line(P[a][0], P[a][1], P[b][0], P[b][1]);
+    };
+    cube(17, t * .7, t * 1.1, t * .3);
+    cube(8, -t * 1.3, -t * .9, t * .5);
+  } },
+
+{ name: "Cylon scanner", desc: "Knight-Rider sweep with a dithered glow trail, inside a ticked progress frame.",
+  draw(g, t) {
+    const p = tri(t * .75) * 27;
+    for (let i = 0; i < 28; i++) {
+      const lvl = 1 - Math.abs(i - p) / 4, x = 8 + i * 4;
+      for (let y = 0; y < 8; y++) for (let k = 0; k < 3; k++) {
+        const thr = lvl > .75 ? 0 : lvl > .45 ? ((x + k + y) & 1 ? 9 : 0) : lvl > .15 ? (((k + y) % 3 === 0) ? 0 : 9) : 9;
+        if (lvl > 0 && thr === 0) g.px(x + k, 28 + y);
+      }
+      if (i % 3 === 0) { g.px(x + 1, 22); g.px(x + 1, 23); g.px(x + 1, 40); g.px(x + 1, 41); }
+    }
+    g.rect(5, 25, 118, 14);
+  } },
+
+{ name: "Game of Life", desc: "Conway's cellular automaton. Reseeds itself the moment it settles down.",
+  init(s) { s.w = 64; s.h = 32; s.c = new Uint8Array(64 * 32); s.acc = 0; s.hist = []; s.gen = 0; for (let i = 0; i < s.c.length; i++) s.c[i] = Math.random() < .3 ? 1 : 0; },
+  draw(g, t, s, dt) {
+    if (!s.c) this.init(s);
+    s.acc += Math.min(dt, .2);
+    while (s.acc > .09) {
+      s.acc -= .09; s.gen++;
+      const n = new Uint8Array(s.c.length); let pop = 0;
+      for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+        let c = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) c += s.c[mod(y + j, s.h) * s.w + mod(x + i, s.w)];
+        const a = s.c[y * s.w + x], v = (a && (c === 2 || c === 3)) || (!a && c === 3) ? 1 : 0; n[y * s.w + x] = v; pop += v;
+      }
+      s.c = n; s.hist.push(pop); if (s.hist.length > 14) s.hist.shift();
+      if (s.gen > 260 || (s.hist.length === 14 && Math.max(...s.hist) - Math.min(...s.hist) <= 3)) this.init(s);
+    }
+    for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) if (s.c[y * s.w + x]) g.fillRect(x * 2, y * 2, 2, 2);
+  } },
+
+{ name: "Ribbon", desc: "Two interfering sine waves with the gap hatched in, like a twisting ribbon.",
+  draw(g, t) {
+    let p1 = 0, p2 = 0;
+    for (let x = 0; x < W; x++) {
+      const env = .45 + .55 * Math.sin(x * .025 + t * .7) ** 2;
+      const y1 = 32 + 24 * env * Math.sin(x * .06 - t * 2.4), y2 = 32 + 24 * env * Math.sin(x * .06 - t * 2.4 + 1.3 + .9 * Math.sin(t * .9));
+      if (x) { g.line(x - 1, p1, x, y1); g.line(x - 1, p2, x, y2); }
+      if (x % 3 === 0) g.line(x, y1, x, y2);
+      p1 = y1; p2 = y2;
+    }
+  } },
+
+{ name: "Warp speed", desc: "Starfield streaking out from the centre. Stars accelerate as they near you.",
+  draw(g, t) {
+    for (let i = 0; i < 52; i++) {
+      const a = hash(i) * Math.PI * 2, spd = .3 + hash(i + 3) * .45, ph = fract(t * spd * .6 + hash(i + 7));
+      const r0 = Math.pow(ph, 2.2) * 95, r1 = Math.pow(Math.max(0, ph - .07), 2.2) * 95;
+      g.line(64 + Math.cos(a) * r1, 32 + Math.sin(a) * r1, 64 + Math.cos(a) * r0, 32 + Math.sin(a) * r0);
+      if (r0 > 35) g.px(64 + Math.cos(a) * r0 + 1, 32 + Math.sin(a) * r0);
+    }
+  } },
+
+{ name: "Bounce wave", desc: "Seven squares bouncing in a travelling wave. They go hollow at the top, solid at the bottom, with shadows.",
+  draw(g, t) {
+    for (let i = 0; i < 7; i++) {
+      const s = Math.sin(t * 4.2 - i * .7), x = 16 + i * 16, y = 28 + s * 16;
+      if (s > 0) g.fillRect(x - 3, y - 3, 7, 7); else g.rect(x - 3, y - 3, 7, 7);
+      const w = Math.round(5 + 3 * s) | 1; g.fillRect(x - (w >> 1), 56, w, 1);
+    }
+  } },
+
+{ name: "Square tunnel", desc: "Nested squares rushing toward you while twisting. A hypnotic fly-through.",
+  draw(g, t) {
+    for (let k = 0; k < 14; k++) {
+      const s = fract(k / 14 + t * .22); if (s < .02) continue;
+      const r = 3 + Math.pow(s, 2.2) * 80, a = t * .5 + s * 1.4;
+      const P = [0, 1, 2, 3].map(j => { const q = a + j * Math.PI / 2 + Math.PI / 4; return [64 + Math.cos(q) * r * 1.414, 32 + Math.sin(q) * r * 1.414]; });
+      for (let j = 0; j < 4; j++) g.line(P[j][0], P[j][1], P[(j + 1) % 4][0], P[(j + 1) % 4][1]);
+    }
+  } },
+
+{ name: "Glitch text", desc: "LOADING types itself in with scrambled characters, then randomly tears sideways. Tiny scanner underneath.",
+  draw(g, t) {
+    const word = "LOADING", pool = "LOADING", T = 3.4, ct = t % T, S = 2, x0 = 23, y0 = 20;
+    const frame = Math.floor(ct * 30);
+    for (let i = 0; i < word.length; i++) {
+      const rev = .15 + i * .14; if (ct < i * .14) continue;
+      const ch = ct >= rev ? word[i] : pool[Math.floor(hash(frame + i * 17) * pool.length)], gl = FONT[ch];
+      for (let r = 0; r < 7; r++) for (let sy = 0; sy < S; sy++) {
+        const y = y0 + r * S + sy;
+        const glitchOn = ct > 1.3 && (ct % 1.1) < .14;
+        const sh = glitchOn && hash(Math.floor(y / 2) + Math.floor(ct * 40)) > .65 ? Math.round((hash(y + frame) - .5) * 16) : 0;
+        for (let c = 0; c < 5; c++) if (gl[r][c] === "1") for (let sx = 0; sx < S; sx++) g.px(x0 + i * 12 + c * S + sx + sh, y);
+      }
+    }
+    for (let x = 0; x < 82; x += 2) g.px(x0 + x, 42);
+    const bx = (t * 70) % 82; g.fillRect(x0 + Math.min(bx, 70), 41, 12, 3);
+  } },
+
+{ name: "Hilbert curve", desc: "A space-filling Hilbert curve drawn by a glowing worm that snakes through all 256 cells.",
+  draw(g, t) {
+    for (const [x, y] of HIL) g.px(x, y);
+    const head = (t * 80) % 360;
+    for (let i = Math.max(1, Math.floor(head - 100)); i <= Math.min(255, Math.floor(head)); i++) {
+      g.line(HIL[i - 1][0], HIL[i - 1][1], HIL[i][0], HIL[i][1]);
+      if (head - i < 40) g.line(HIL[i - 1][0] + 1, HIL[i - 1][1], HIL[i][0] + 1, HIL[i][1]);
+    }
+  } },
+
+{ name: "Lissajous", desc: "A glowing point tracing a slowly morphing Lissajous knot with a comet tail.",
+  draw(g, t) {
+    const ph = t * .35;
+    for (let k = 140; k >= 0; k--) {
+      const tt = t * 3 - k * .035, x = 64 + 56 * Math.sin(3 * tt + ph), y = 32 + 28 * Math.sin(2 * tt);
+      if (k < 6) g.fillRect(x - 1, y - 1, 3, 3); else if (k < 40 || k % 2 === 0) g.px(x, y);
+    }
+  } },
+
+{ name: "Barber pole", desc: "Classic indeterminate progress bar: sliding diagonal stripes plus marching-ants border.",
+  draw(g, t) {
+    const o = Math.floor(t * 26), a = Math.floor(t * 14);
+    for (let y = 27; y <= 36; y++) for (let x = 9; x <= 118; x++) if (mod(x - y + o, 12) < 6) g.px(x, y);
+    for (let x = 6; x <= 121; x++) { if (mod(x + a, 4) < 2) { g.px(x, 24); g.px(x, 39); } }
+    for (let y = 24; y <= 39; y++) { if (mod(y + a, 4) < 2) { g.px(6, y); g.px(121, y); } }
+  } },
+
+/* ===== Subtle / utility-style loaders ===== */
+
+{ subtle: true, name: "Dot pulse", desc: "Three squares swell and shrink in sequence. The quietest 'working…' indicator.",
+  draw(g, t) {
+    for (let i = 0; i < 3; i++) {
+      const v = Math.sin(t * 5 - i * .9) * .5 + .5, sz = 1 + 2 * Math.round(v * 2), x = 64 + (i - 1) * 12;
+      g.fillRect(x - (sz >> 1), 32 - (sz >> 1), sz, sz);
+    }
+  } },
+
+{ subtle: true, name: "Sliding segment", desc: "Material-style indeterminate bar: a segment stretches out, then its tail catches up, over a dotted track.",
+  draw(g, t) {
+    for (let x = 24; x < 104; x += 2) g.px(x, 32);
+    const p = fract(t * .75), head = ease(clamp(p * 1.4, 0, 1)), tail = ease(clamp(p * 1.4 - .4, 0, 1));
+    const x0 = Math.round(24 + tail * 80), x1 = Math.round(24 + head * 80);
+    g.fillRect(x0, 31, Math.max(1, x1 - x0), 3);
+  } },
+
+{ subtle: true, name: "Dot hop", desc: "Five small dots hop one after another, like a ripple passing along a row.",
+  draw(g, t) {
+    for (let i = 0; i < 5; i++) {
+      const h = Math.max(0, Math.sin(t * 6 - i * .7)) * 7;
+      g.fillRect(64 + (i - 2) * 10 - 1, 34 - h, 3, 3);
+    }
+  } },
+
+{ subtle: true, name: "Segmented bar", desc: "A row of blocks fills one by one, holds full, then clears. Reads as real progress.",
+  draw(g, t) {
+    const c = (t * .6) % 1.35, n = Math.floor(ease(Math.min(c, 1)) * 13);
+    for (let i = 0; i < 12; i++) {
+      const x = 17 + i * 8;
+      if (i < n) g.fillRect(x, 28, 6, 8); else g.fillRect(x, 35, 6, 1);
+    }
+  } },
+
+{ subtle: true, name: "Breathing line", desc: "A single thin line that grows from the centre and relaxes again, slow like a breath.",
+  draw(g, t) {
+    const v = Math.sin(t * 2.2) * .5 + .5, w = Math.round(4 + v * 80);
+    g.fillRect(64 - (w >> 1), 31, w, 2);
+    const w2 = Math.round(w * .5); g.fillRect(64 - (w2 >> 1), 36, w2, 1);
+  } },
+
+{ subtle: true, name: "Eased fill bar", desc: "Outlined bar fills with ease-in-out, pauses, then drains from the left and repeats.",
+  draw(g, t) {
+    const c = t % 2.5, full = 76;
+    const w = Math.round(full * ease(clamp(c / 1.6, 0, 1))), left = c > 2.1 ? Math.round(full * ease((c - 2.1) / .4)) : 0;
+    g.rect(24, 28, 80, 8);
+    if (w - left > 0) g.fillRect(26 + left, 30, w - left, 4);
+  } },
+
+{ subtle: true, name: "Loading label", desc: "Tiny 'LOADING' text with cycling dots and a small underline that glides under it.",
+  draw(g, t) {
+    const word = "LOADING", x0 = 37, y0 = 27;
+    for (let i = 0; i < 7; i++) { const gl = FONT[word[i]]; for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) if (gl[r][c] === "1") g.px(x0 + i * 6 + c, y0 + r); }
+    const nd = Math.floor(t * 2.5) % 4; for (let i = 0; i < nd; i++) g.fillRect(x0 + 44 + i * 4, y0 + 5, 2, 2);
+    const p = ease(tri(t * .9)), ux = Math.round(x0 + p * 36); g.fillRect(ux, y0 + 11, 6, 1);
+    for (let x = x0; x < x0 + 42; x += 3) g.px(x, y0 + 11);
+  } },
+
+{ subtle: true, name: "Newton's cradle", desc: "Five balls on strings; the ends swing out in turn. Pure physics-toy calm.",
+  draw(g, t) {
+    const s = Math.sin(t * 5), L = 18, py = 14;
+    for (let i = 0; i < 5; i++) {
+      let a = 0; if (i === 0) a = -Math.max(0, -s) * .75; if (i === 4) a = Math.max(0, s) * .75;
+      const px = 40 + i * 12, bx = px + Math.sin(a) * L, by = py + Math.cos(a) * L;
+      g.line(px, py, bx, by);
+      g.fillRect(bx - 1, by - 3, 3, 7); g.fillRect(bx - 3, by - 1, 7, 3); g.fillRect(bx - 2, by - 2, 5, 5);
+    }
+    g.fillRect(34, py - 2, 60, 2);
+  } },
+
+{ subtle: true, name: "Tile trail", desc: "A 3×3 grid of tiny tiles; a lit tile runs the outer ring leaving a shrinking trail.",
+  draw(g, t) {
+    const order = [0, 1, 2, 5, 8, 7, 6, 3], k = Math.floor(t * 9) % 8;
+    for (let n = 0; n < 8; n++) {
+      const cell = order[n], cx = 53 + (cell % 3) * 8, cy = 21 + Math.floor(cell / 3) * 8, age = mod(k - n, 8);
+      if (age === 0) g.fillRect(cx, cy, 6, 6);
+      else if (age === 1) g.fillRect(cx + 1, cy + 1, 4, 4);
+      else if (age === 2) g.fillRect(cx + 2, cy + 2, 2, 2);
+      else g.px(cx + 2, cy + 2);
+    }
+    g.px(53 + 10, 21 + 10);
+  } },
+
+{ subtle: true, name: "Focus brackets", desc: "Camera-style corner brackets breathe in and out around a tiny blinking centre mark.",
+  draw(g, t) {
+    const v = Math.sin(t * 3) * .5 + .5, hw = Math.round(22 + v * 8), hh = Math.round(11 + v * 4), arm = 7;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const x = 64 + sx * hw, y = 32 + sy * hh;
+      g.line(x, y, x - sx * arm, y); g.line(x, y, x, y - sy * arm);
+    }
+    if (Math.floor(t * 2.5) % 2 === 0) g.fillRect(63, 31, 2, 2);
+  } },
+
+{ subtle: true, name: "Filling vessel", desc: "A little tank fills with a rippling surface, then drains. Like a battery or a glass.",
+  draw(g, t) {
+    const x0 = 54, y0 = 16, w = 20, h = 32, lvl = 2 + tri(t * .35) * (h - 6);
+    g.rect(x0, y0, w, h);
+    for (let x = x0 + 2; x < x0 + w - 2; x++) {
+      const top = Math.round(y0 + h - 2 - lvl + Math.sin(x * .7 + t * 7));
+      g.fillRect(x, Math.min(top, y0 + h - 3), 1, y0 + h - 2 - Math.min(top, y0 + h - 3));
+    }
+  } },
+
+{ subtle: true, name: "Crossing bars", desc: "Two short bars glide in opposite directions on separate lanes, easing at the ends.",
+  draw(g, t) {
+    for (let x = 20; x < 108; x += 4) { g.px(x, 28); g.px(x, 36); }
+    const p = ease(tri(t * .8));
+    g.fillRect(Math.round(20 + p * 60), 27, 28, 3);
+    g.fillRect(Math.round(80 - p * 60), 35, 28, 3);
+  } },
+
+{ subtle: true, name: "Tick wave", desc: "A strip of fine vertical ticks with a gentle travelling swell. Barely there.",
+  draw(g, t) {
+    for (let i = 0; i < 24; i++) {
+      const h = 2 + Math.round((Math.sin(t * 4 - i * .5) * .5 + .5) * 12);
+      g.fillRect(17 + i * 4, 32 - (h >> 1), 2, h);
+    }
+  } },
+
+/* ===== More subtle loaders ===== */
+
+{ subtle: true, name: "Ping dot", desc: "One square glides along a dotted rail with easing and a short fading trail.",
+  draw(g, t) {
+    for (let x = 20; x < 108; x += 2) g.px(x, 32);
+    for (let k = 3; k >= 0; k--) { const x = 20 + ease(tri((t - k * .035) * .9)) * 86; if (k) g.px(x + 1, 32 + (k & 1 ? -2 : 2)); else g.fillRect(x - 1, 30, 5, 5); }
+  } },
+
+{ subtle: true, name: "Square ripple", desc: "Square outlines expand from the centre and thin out into dotted lines as they fade.",
+  draw(g, t) {
+    for (let k = 0; k < 3; k++) {
+      const p = fract(t * .45 + k / 3), r = Math.round(2 + p * 29);
+      sqRing(g, 64, 32, r, p < .45 ? 1 : p < .75 ? 2 : 4);
+    }
+  } },
+
+{ subtle: true, name: "Signal bars", desc: "Cellular-style bars light up one after another, then blink full and restart.",
+  draw(g, t) {
+    const n = Math.floor(t * 3) % 8;
+    for (let i = 0; i < 5; i++) {
+      const x = 46 + i * 8, h = 7 + i * 6, lit = n <= 5 ? i < n : (n % 2 === 0);
+      if (lit) g.fillRect(x, 52 - h, 5, h); else g.fillRect(x, 51, 5, 1);
+    }
+  } },
+
+{ subtle: true, name: "Marching dashes", desc: "Three lanes of dashes slide in alternating directions, like a conveyor belt.",
+  draw(g, t) {
+    [[26, 18], [32, -26], [38, 12]].forEach(([y, v]) => { for (let x = 20; x < 108; x++) if (mod(x - Math.floor(t * v), 10) < 6) g.px(x, y); });
+  } },
+
+{ subtle: true, name: "Pixel dissolve", desc: "A little block dissolves in and out through an ordered-dither threshold.",
+  draw(g, t) {
+    const thr = ease(tri(t * .45)) * 64;
+    for (let cy = 0; cy < 14; cy++) for (let cx = 0; cx < 14; cx++) if (bayer8(cx, cy) < thr) g.fillRect(50 + cx * 2, 18 + cy * 2, 2, 2);
+  } },
+
+{ subtle: true, name: "Hourglass", desc: "Sand trickles from the top chamber into the bottom one. Simple and unmistakable.",
+  draw(g, t) {
+    const p = fract(t * .22), hw = y => y < 32 ? 10 - (y - 14) * 8 / 17 : 2 + (y - 33) * 8 / 16;
+    g.line(52, 13, 76, 13); g.line(52, 51, 76, 51);
+    g.line(54, 14, 62, 31); g.line(74, 14, 66, 31); g.line(62, 33, 54, 50); g.line(66, 33, 74, 50);
+    for (let y = Math.round(15 + p * 16); y <= 30; y++) { const w = Math.round(hw(y)) - 1; g.line(64 - w, y, 64 + w, y); }
+    for (let y = Math.round(49 - p * 16); y <= 49; y++) { const w = Math.round(hw(y)) - 1; g.line(64 - w, y, 64 + w, y); }
+    if (p < .97) for (let y = 32; y < 49 - p * 16; y += 2) g.px(64, y);
+  } },
+
+{ subtle: true, name: "Battery charge", desc: "A battery fills segment by segment with the next segment blinking, then empties and repeats.",
+  draw(g, t) {
+    const n = Math.floor(t * 2) % 6;
+    g.rect(40, 24, 44, 16); g.fillRect(84, 29, 3, 6);
+    for (let i = 0; i < 4; i++) { if (i < n || (i === n && Math.floor(t * 6) % 2)) g.fillRect(43 + i * 10, 27, 8, 10); }
+  } },
+
+{ subtle: true, name: "Flip tiles", desc: "Six split-flap style tiles flip between solid and hollow in a rolling wave.",
+  draw(g, t) {
+    for (let i = 0; i < 6; i++) {
+      const q = mod(t * 1.1 - i * .2, 4), ph = q < 1 ? q : q < 2 ? 1 : q < 3 ? q - 1 : 2;
+      const c = Math.cos(ph * Math.PI), w = Math.max(1, Math.round(Math.abs(c) * 12)), cx = 64 + (i - 2.5) * 16;
+      const x = Math.round(cx - w / 2);
+      if (c > 0) g.fillRect(x, 25, w, 14); else g.rect(x, 25, Math.max(w, 2), 14);
+    }
+  } },
+
+{ subtle: true, name: "Terminal prompt", desc: "'> LOADING' types itself out character by character with a blinking block cursor.",
+  draw(g, t) {
+    const word = "LOADING", c = (t % 4.2), n = Math.min(7, Math.floor(c * 4));
+    if (c > 3.8) return;
+    g.line(36, 28, 41, 32); g.line(41, 32, 36, 36);
+    for (let i = 0; i < n; i++) glyph(g, FONT[word[i]], 46 + i * 6, 29, 1);
+    if (Math.floor(t * 3) % 2 === 0) g.fillRect(46 + n * 6, 29, 5, 7);
+  } },
+
+{ subtle: true, name: "Blip line", desc: "A flat line with one small pulse that travels along it. Understated heartbeat.",
+  draw(g, t) {
+    const p = (t * 60) % 150 - 10;
+    let py = 32;
+    for (let x = 12; x <= 116; x++) {
+      const d = x - p, y = 32 - (Math.abs(d) < 9 ? Math.round((1 - Math.abs(d) / 9) * 10 * (d > 0 ? 1 : -.5)) : 0);
+      if (x > 12) g.line(x - 1, py, x, y); py = y;
+    }
+  } },
+
+{ subtle: true, name: "Percent counter", desc: "A big percentage readout counting up with a thin bar beneath. For when progress is actually known.",
+  draw(g, t) {
+    const pct = Math.floor(ease(fract(t * .3)) * 100), str = String(pct);
+    const x0 = 40 + (3 - str.length) * 12;
+    for (let i = 0; i < str.length; i++) glyph(g, DIG[str[i]], x0 + i * 12, 16, 2);
+    glyph(g, DIG["%"], 40 + 36, 16, 2);
+    g.rect(24, 40, 80, 5); g.fillRect(26, 42, Math.round(76 * pct / 100), 1);
+  } },
+
+{ subtle: true, name: "Skeleton shimmer", desc: "Placeholder rows (icon + two text lines) outlined in dots, with a bright shine sweeping across.",
+  draw(g, t) {
+    const sx = (t * 85) % 190 - 30, hit = (x, y) => Math.abs(x - (sx + y * .6)) < 8;
+    const rects = []; [8, 26, 44].forEach(y => { rects.push([12, y, 12, 12], [30, y + 1, 72, 4], [30, y + 8, 48, 3]); });
+    for (const [rx, ry, rw, rh] of rects) for (let y = ry; y < ry + rh; y++) for (let x = rx; x < rx + rw; x++) {
+      const edge = x === rx || y === ry || x === rx + rw - 1 || y === ry + rh - 1;
+      if (hit(x, y) || (edge && (x + y) % 2 === 0)) g.px(x, y);
+    }
+  } },
+
+{ subtle: true, name: "Dot marquee", desc: "A row of dots drifts sideways; the ones in the middle are bigger, edges shrink away.",
+  draw(g, t) {
+    const off = (t * 22) % 8;
+    for (let i = -9; i <= 9; i++) {
+      const x = 64 + i * 8 + off, d = Math.abs(x - 64) / 60; if (d > 1) continue;
+      const sz = d < .25 ? 4 : d < .55 ? 3 : d < .8 ? 2 : 1;
+      g.fillRect(Math.round(x - sz / 2), Math.round(32 - sz / 2), sz, sz);
+    }
+  } },
+
+{ subtle: true, name: "Zipper", desc: "Two rows of teeth interlock as a zip pulls across, then it unzips again.",
+  draw(g, t) {
+    const zip = 14 + ease(tri(t * .5)) * 100;
+    for (let i = 0; i < 26; i++) {
+      const x = 14 + i * 4, o = 1 + Math.round(5 * clamp((x - zip) / 10, 0, 1)), y = i % 2 ? 32 + o : 32 - o - 1;
+      g.fillRect(x, y, 2, 2);
+    }
+    g.fillRect(Math.round(zip) - 2, 29, 5, 7);
+  } },
+
+/* ===== Tile family (spins on Tile trail / Flip tiles) ===== */
+
+{ subtle: true, tile: true, name: "Tile trail 4×4", desc: "Finer cousin of Tile trail: a 4×4 grid with a longer, smoother comet running the 12-tile outer ring.",
+  draw(g, t) {
+    ringTrail(g, [0, 1, 2, 3, 7, 11, 15, 14, 13, 12, 8, 4], 4, 7, 53, 22, Math.floor(t * 12) % 12, [5, 4, 3, 2, 2]);
+  } },
+
+{ subtle: true, tile: true, name: "Tile spiral", desc: "3×3 tiles pop in along a spiral until the grid is full, then drain away in the same order.",
+  draw(g, t) {
+    const order = [0, 1, 2, 5, 8, 7, 6, 3, 4], kf = t * 4.5, c = Math.floor(kf) % 20, f = fract(kf);
+    order.forEach((cell, idx) => {
+      let s = 1;
+      if (c <= 9) { if (idx < c) s = idx === c - 1 ? 2 + Math.round(4 * f) : 6; }
+      else if (c <= 18) { if (idx >= c - 9) s = 6; else if (idx === c - 10) s = Math.max(1, 6 - Math.round(5 * f)); }
+      tileC(g, 56 + (cell % 3) * 8, 24 + Math.floor(cell / 3) * 8, s);
+    });
+  } },
+
+{ subtle: true, tile: true, name: "Tile slide puzzle", desc: "A 3×3 sliding puzzle with one hole. Tiles slide into the gap so it wanders round the ring.",
+  draw(g, t) { slideTiles(g, [0, 1, 2, 5, 8, 7, 6, 3], 3, 3, 9, 7, 55, 23, t * 2.6); } },
+
+{ subtle: true, tile: true, name: "Quad shift", desc: "Same slide idea with just four big tiles in a 2×2: three tiles chase one gap around the square.",
+  draw(g, t) { slideTiles(g, [0, 1, 3, 2], 2, 2, 17, 14, 56, 24, t * 2.2); } },
+
+{ subtle: true, tile: true, name: "Tile flip ring", desc: "Tile trail meets Flip tiles: each ring tile flips from hollow to solid as the head passes, then flips back.",
+  draw(g, t) {
+    const order = [0, 1, 2, 5, 8, 7, 6, 3], kf = t * 6;
+    order.forEach((cell, n) => {
+      const a = mod(kf - n, 8); let c;
+      if (a < 1) c = -Math.cos(Math.PI * a); else if (a < 3) c = 1; else if (a < 4) c = Math.cos(Math.PI * (a - 3)); else c = -1;
+      flipTile(g, 55 + (cell % 3) * 9, 23 + Math.floor(cell / 3) * 9, 7, c);
+    });
+    g.px(64, 32);
+  } },
+
+{ subtle: true, tile: true, name: "Diagonal flip grid", desc: "A 5×3 field of tiles flips in a diagonal wave sweeping from the top-left corner.",
+  draw(g, t) {
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) flipTile(g, 42 + i * 11, 21 + j * 11, 8, flipC(mod(t * 1.4 - (i + j) * .25, 4)));
+  } },
+
+{ subtle: true, tile: true, name: "Checker flip", desc: "A 4×4 checkerboard that continually inverts: black tiles flip to white while white flip to black.",
+  draw(g, t) {
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) flipTile(g, 52 + i * 8, 20 + j * 8, 7, Math.cos(t * 2.6 + ((i + j) & 1) * Math.PI));
+  } },
+
+{ subtle: true, tile: true, name: "Tile bloom", desc: "A 3×3 grid where a swell starts in the centre tile and ripples out through the edges to the corners.",
+  draw(g, t) {
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
+      const r = Math.abs(i - 1) + Math.abs(j - 1), v = Math.max(0, Math.sin(t * 4 - r * 1.1));
+      tileC(g, 55 + i * 9, 23 + j * 9, 2 + Math.round(v * 5));
+    }
+  } },
+
+{ subtle: true, tile: true, name: "Serpentine tiles", desc: "A 4×3 grid with a comet that snakes back and forth row by row, like a printer head.",
+  draw(g, t) {
+    ringTrail(g, [0, 1, 2, 3, 7, 6, 5, 4, 8, 9, 10, 11], 4, 9, 50, 23, Math.floor(t * 10) % 12, [6, 5, 4, 3, 2]);
+  } },
+
+{ subtle: true, tile: true, name: "Tile scan", desc: "A single row of seven tiles; the one under the scanner is biggest and neighbours shrink away.",
+  draw(g, t) {
+    const p = tri(t * .7) * 6;
+    for (let i = 0; i < 7; i++) tileC(g, 64 + (i - 3) * 12, 32, clamp(Math.round(10 - Math.abs(i - p) * 3.5), 1, 10));
+  } },
+];
+
+/* ---------- Theming + rendering ---------- */
+const THEMES = { White:"#ffffff", Blue:"#6fb7ff", Amber:"#ffb000", Green:"#5dff8a", Cyan:"#46f0e0" };
+let theme = localStorage.getItem("loader_theme") || "Blue", invert = false, paused = false, speed = 1, T = 0, picked = localStorage.getItem("loader_pick");
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+function paint(g, canvas) {
+  const ctx = canvas.getContext("2d"), img = ctx.createImageData(W, H), [r, gg, b] = rgb(THEMES[theme]);
+  for (let i = 0; i < W * H; i++) {
+    const on = g.b[i] ^ (invert ? 1 : 0), o = i * 4;
+    img.data[o] = on ? r : 0; img.data[o + 1] = on ? gg : 0; img.data[o + 2] = on ? b : 0; img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+const list = document.getElementById("list"), cards = [];
+LOADERS.forEach((L, i) => {
+  const el = document.createElement("div"); el.className = "card";
+  el.innerHTML = `<canvas width="128" height="64"></canvas><h3><span class="num">${String(i + 1).padStart(2, "0")}</span>${L.name}</h3><p>${L.desc}</p>`;
+  el.onclick = () => openDetail(i);
+  list.appendChild(el);
+  cards.push({ el, canvas: el.querySelector("canvas"), g: new G(), s: {} });
+});
+
+let filt = "subtle";
+function applyFilter() { cards.forEach((c, i) => c.el.style.display = filt === "all" || (filt === "tile" ? !!LOADERS[i].tile || LOADERS[i].name === "Tile trail" || LOADERS[i].name === "Flip tiles" : (filt === "subtle") === !!LOADERS[i].subtle) ? "" : "none"); }
+document.querySelectorAll(".flt").forEach(b => b.onclick = () => { filt = b.dataset.f; document.querySelectorAll(".flt").forEach(x => x.classList.toggle("on", x === b)); applyFilter(); });
+function refreshPicked() {
+  cards.forEach((c, i) => c.el.classList.toggle("picked", LOADERS[i].name === picked));
+  document.getElementById("pickedInfo").innerHTML = picked ? `★ Picked: <b style="color:#f5c542">${picked}</b>` : "";
+}
+
+/* controls */
+const themesEl = document.getElementById("themes");
+Object.entries(THEMES).forEach(([n, c]) => {
+  const b = document.createElement("button"); b.className = "sw" + (n === theme ? " on" : ""); b.style.background = c; b.title = n;
+  b.onclick = () => { theme = n; localStorage.setItem("loader_theme", n); [...themesEl.children].forEach(x => x.classList.toggle("on", x === b)); };
+  themesEl.appendChild(b);
+});
+document.getElementById("speed").oninput = e => { speed = +e.target.value; document.getElementById("speedv").textContent = speed.toFixed(1) + "×"; };
+const invBtn = document.getElementById("invert"); invBtn.onclick = () => { invert = !invert; invBtn.classList.toggle("on", invert); };
+const pauseBtn = document.getElementById("pause"); const setPause = v => { paused = v; pauseBtn.textContent = v ? "Play" : "Pause"; pauseBtn.classList.toggle("on", v); };
+pauseBtn.onclick = () => setPause(!paused);
+
+/* detail view */
+const ov = document.getElementById("ov"), big = document.getElementById("big"), grid = document.getElementById("grid");
+let cur = -1; const bigG = new G(), bigS = {};
+function openDetail(i) {
+  cur = i; for (const k in bigS) delete bigS[k];
+  ov.classList.add("show"); document.getElementById("ovName").textContent = LOADERS[i].name; document.getElementById("ovDesc").textContent = LOADERS[i].desc;
+  document.getElementById("pickBtn").textContent = LOADERS[i].name === picked ? "★ Picked" : "Pick this one";
+  sizeGrid();
+}
+function sizeGrid() { const s = big.getBoundingClientRect().width / W; grid.style.backgroundSize = s + "px " + s + "px"; }
+const step = d => openDetail(mod(cur + d, LOADERS.length));
+document.getElementById("prev").onclick = () => step(-1);
+document.getElementById("next").onclick = () => step(1);
+document.getElementById("close").onclick = () => { ov.classList.remove("show"); cur = -1; };
+ov.onclick = e => { if (e.target === ov) document.getElementById("close").click(); };
+document.getElementById("gridBtn").onclick = e => { const on = grid.style.display !== "block"; grid.style.display = on ? "block" : "none"; e.target.classList.toggle("on", on); sizeGrid(); };
+document.getElementById("pickBtn").onclick = () => {
+  picked = LOADERS[cur].name; localStorage.setItem("loader_pick", picked); refreshPicked(); openDetail(cur);
+  navigator.clipboard && navigator.clipboard.writeText(picked).catch(() => {});
+};
+addEventListener("resize", () => cur >= 0 && sizeGrid());
+addEventListener("keydown", e => {
+  if (e.key === " ") { e.preventDefault(); setPause(!paused); }
+  if (cur < 0) return;
+  if (e.key === "Escape") document.getElementById("close").click();
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
+
+/* main loop */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, .1) * speed; last = now;
+  if (!paused) T += dt;
+  cards.forEach((c, i) => { if (c.el.style.display === "none") return; c.g.clear(); LOADERS[i].draw(c.g, T, c.s, paused ? 0 : dt); paint(c.g, c.canvas); });
+  if (cur >= 0) { bigG.clear(); LOADERS[cur].draw(bigG, T, bigS, paused ? 0 : dt); paint(bigG, big); }
+  requestAnimationFrame(frame);
+}
+refreshPicked(); applyFilter();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

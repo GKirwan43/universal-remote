@@ -3,6 +3,10 @@
 #include "drivers/sound.h"
 #include "ui/ui.h"
 #include "ui/pages/menu_page.h"
+#include "ui/pages/setup_page.h"
+#include "net/wifi_mgr.h"
+#include "net/portal.h"
+#include "store/settings_store.h"
 
 void setup()
 {
@@ -13,12 +17,14 @@ void setup()
   buttonsBegin();
   soundBegin();
   uiBegin();
+  wifiBegin();
+  portalBegin();
 
-  // Placeholder status until Wi-Fi and the battery gauge exist.
-  uiStatus.wifiBars = 3;
+  // Placeholder until the battery gauge exists. (Wi-Fi bars come from wifiUpdate().)
   uiStatus.batteryPct = 80;
 
-  uiSetRoot(&menuPage);
+  // Until setup is finished (first Wi-Fi connected), the device only shows "please connect".
+  uiSetRoot(storeSetupDone() ? &menuPage : &setupPage);
   uiRender();
 }
 
@@ -28,7 +34,15 @@ static uint32_t lastFrame = 0;
 void loop()
 {
   soundUpdate();
-  bool dirty = false;
+  portalUpdate();
+  bool dirty = wifiUpdate();
+
+  // Setup just finished: move on to the menu.
+  if (uiPage() == &setupPage && storeSetupDone())
+  {
+    uiSetRoot(&menuPage);
+    dirty = true;
+  }
 
   Button b = buttonsPoll();
   if (b != BTN_NONE)

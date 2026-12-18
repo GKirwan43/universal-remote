@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Universal Remote: web settings designs</title>
+<style>
+body{margin:0;background:#0a0a0b;color:#ddd;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{position:sticky;top:0;z-index:2;background:#0a0a0b;border-bottom:1px solid #222;padding:14px 20px}
+.top h1{font-size:16px;margin:0 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{background:#18181b;color:#aaa;border:1px solid #2a2a2e;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+.tabs button.on{background:#3b82f6;border-color:#3b82f6;color:#fff}
+.view{display:none;padding:24px 20px}
+.view.on{display:block}
+.phone{width:390px;border:1px solid #2a2a2e;border-radius:28px;background:#111113;flex:none}
+.one{display:flex;gap:28px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.note{max-width:340px}
+.note h2{margin:8px 0 6px;font-size:18px;color:#fff}
+.dim{color:#777}
+.all{display:flex;gap:22px;overflow-x:auto;padding-bottom:16px}
+.col{flex:none;width:390px}
+.col h3{margin:0 0 4px;color:#fff}
+.col p{color:#999;min-height:84px;margin:0 0 10px}
+code{background:#222;padding:1px 5px;border-radius:4px}
+</style></head><body>
+<div class="top"><h1>Universal Remote: web settings designs</h1><div class="tabs"><button data-v="setup" class="on">Setup flow (current)</button><button data-v="all">All proposals</button><button data-v="A">A · Grouped list</button><button data-v="B">B · Tabs</button><button data-v="C">C · One page of cards</button><button data-v="D">D · Status dashboard</button><button data-v="E">E · Checklist</button></div></div>
+<section data-view="setup" class="view on"><div class="one"><iframe class="phone" style="height:820px" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;
+&lt;title&gt;Universal Remote&lt;/title&gt;
+&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;wrap&quot;&gt;
+  &lt;header&gt;
+    &lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;
+    &lt;button id=&quot;logout&quot; class=&quot;ghost hidden&quot;&gt;Log out&lt;/button&gt;
+  &lt;/header&gt;
+
+  &lt;section id=&quot;account&quot; class=&quot;card hidden&quot;&gt;
+    &lt;h1&gt;Welcome&lt;/h1&gt;
+    &lt;p class=&quot;sub&quot;&gt;Create an account to protect your remote&#x27;s settings.&lt;/p&gt;
+    &lt;form id=&quot;accountForm&quot;&gt;
+      &lt;label for=&quot;su&quot;&gt;Username&lt;/label&gt;
+      &lt;input id=&quot;su&quot; autocomplete=&quot;username&quot; maxlength=&quot;32&quot; required&gt;
+      &lt;label for=&quot;sp&quot;&gt;Password&lt;/label&gt;
+      &lt;div class=&quot;pw&quot;&gt;&lt;input id=&quot;sp&quot; type=&quot;password&quot; autocomplete=&quot;new-password&quot; minlength=&quot;8&quot; maxlength=&quot;64&quot; required&gt;
+        &lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+      &lt;label for=&quot;sp2&quot;&gt;Confirm password&lt;/label&gt;
+      &lt;input id=&quot;sp2&quot; type=&quot;password&quot; autocomplete=&quot;new-password&quot; required&gt;
+      &lt;div id=&quot;accountMsg&quot; class=&quot;msg above&quot;&gt;&lt;/div&gt;
+      &lt;button class=&quot;btn&quot;&gt;Create account&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;login&quot; class=&quot;card hidden&quot;&gt;
+    &lt;h1&gt;Log in&lt;/h1&gt;
+    &lt;p class=&quot;sub&quot;&gt;Sign in to change your remote&#x27;s settings.&lt;/p&gt;
+    &lt;form id=&quot;loginForm&quot;&gt;
+      &lt;label for=&quot;lu&quot;&gt;Username&lt;/label&gt;
+      &lt;input id=&quot;lu&quot; autocomplete=&quot;username&quot; required&gt;
+      &lt;label for=&quot;lp&quot;&gt;Password&lt;/label&gt;
+      &lt;div class=&quot;pw&quot;&gt;&lt;input id=&quot;lp&quot; type=&quot;password&quot; autocomplete=&quot;current-password&quot; required&gt;
+        &lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+      &lt;div id=&quot;loginMsg&quot; class=&quot;msg above&quot;&gt;&lt;/div&gt;
+      &lt;button class=&quot;btn&quot;&gt;Log in&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;main&quot; class=&quot;hidden&quot;&gt;
+    &lt;div id=&quot;loading&quot; class=&quot;card loading hidden&quot;&gt;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+    &lt;div id=&quot;wifiCard&quot; class=&quot;card&quot;&gt;
+      &lt;h1 id=&quot;mainTitle&quot;&gt;Settings&lt;/h1&gt;
+      &lt;p id=&quot;mainSub&quot; class=&quot;sub&quot;&gt;&lt;/p&gt;
+      &lt;div class=&quot;cardhead&quot;&gt;&lt;h2&gt;Wi-Fi&lt;/h2&gt;&lt;button id=&quot;rescan&quot; class=&quot;ghost&quot; type=&quot;button&quot;&gt;Refresh&lt;/button&gt;&lt;/div&gt;
+      &lt;div id=&quot;status&quot; class=&quot;status hidden&quot;&gt;&lt;div id=&quot;dot&quot; class=&quot;dot&quot;&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;div id=&quot;curName&quot;&gt;Not connected&lt;/div&gt;&lt;div id=&quot;curMeta&quot; class=&quot;meta&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;form id=&quot;wifiForm&quot;&gt;
+        &lt;label for=&quot;net&quot;&gt;Network&lt;/label&gt;
+        &lt;select id=&quot;net&quot;&gt;&lt;/select&gt;
+        &lt;div id=&quot;otherBox&quot; class=&quot;hidden&quot;&gt;
+          &lt;label for=&quot;ssid&quot;&gt;Network name&lt;/label&gt;
+          &lt;input id=&quot;ssid&quot; maxlength=&quot;32&quot; autocapitalize=&quot;off&quot; autocorrect=&quot;off&quot; spellcheck=&quot;false&quot;&gt;
+        &lt;/div&gt;
+        &lt;div id=&quot;passBox&quot;&gt;
+          &lt;label for=&quot;wp&quot;&gt;Password&lt;/label&gt;
+          &lt;div class=&quot;pw&quot;&gt;&lt;input id=&quot;wp&quot; type=&quot;password&quot; maxlength=&quot;63&quot; autocomplete=&quot;off&quot;&gt;
+            &lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div id=&quot;wifiMsg&quot; class=&quot;msg above&quot;&gt;&lt;/div&gt;
+        &lt;button id=&quot;connect&quot; class=&quot;btn&quot;&gt;Connect&lt;/button&gt;
+      &lt;/form&gt;
+    &lt;/div&gt;
+    &lt;div id=&quot;doneCard&quot; class=&quot;card done hidden&quot;&gt;
+      &lt;h1&gt;Setup complete&lt;/h1&gt;
+      &lt;p id=&quot;doneText&quot; class=&quot;sub&quot; style=&quot;margin:0&quot;&gt;&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+&lt;/div&gt;
+
+&lt;style&gt;
+#pv{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;
+padding:8px;background:#000;border-top:1px dashed #444;font:12px system-ui,sans-serif;color:#888;z-index:9}
+#pv button{background:#222;color:#ccc;border:1px solid #444;border-radius:6px;padding:4px 9px;font:inherit;cursor:pointer}
+body{padding-bottom:60px}
+&lt;/style&gt;
+&lt;div id=&quot;pv&quot;&gt;Preview only:
+  &lt;button data-v=&quot;new&quot;&gt;Create account&lt;/button&gt;
+  &lt;button data-v=&quot;login&quot;&gt;Log in&lt;/button&gt;
+  &lt;button data-v=&quot;setup&quot;&gt;Setup&lt;/button&gt;
+  &lt;button data-v=&quot;settings&quot;&gt;Settings&lt;/button&gt;
+  &lt;button onclick=&quot;location.reload()&quot;&gt;Reload page (as if iPhone reopened it)&lt;/button&gt;
+  &lt;span&gt;· Wi-Fi password &quot;wrong&quot; = fails · login password: anything&lt;/span&gt;
+&lt;/div&gt;
+&lt;script&gt;
+// Fake device so the page works without the remote. Not part of the real page.
+const MOCK = {hasAccount: false, loggedIn: false, setupDone: false, user: &#x27;admin&#x27;,
+  wifi: {saved: &#x27;&#x27;, connected: false}, tryState: &#x27;idle&#x27;, trySsid: &#x27;&#x27;, tryError: &#x27;&#x27;, scanning: false};
+try { Object.assign(MOCK, JSON.parse(sessionStorage.getItem(&#x27;mock&#x27;) || &#x27;{}&#x27;)); } catch (e) {}   // survive a reload
+const save = () =&gt; { try { sessionStorage.setItem(&#x27;mock&#x27;, JSON.stringify(MOCK)); } catch (e) {} };
+const NETS = [
+  {ssid: &#x27;HomeNetwork&#x27;, rssi: -45, secure: true},
+  {ssid: &#x27;HomeNetwork-5G&#x27;, rssi: -58, secure: true},
+  {ssid: &#x27;Neighbour WiFi&#x27;, rssi: -71, secure: true},
+  {ssid: &#x27;Cafe Guest&#x27;, rssi: -80, secure: false},
+];
+const delay = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+const wifiState = () =&gt; MOCK.wifi.connected ? Object.assign({ip: &#x27;192.168.1.42&#x27;, rssi: -50}, MOCK.wifi) : MOCK.wifi;
+
+window.fetch = async (url, opt = {}) =&gt; {
+  await delay(500);
+  const path = url.split(&#x27;?&#x27;)[0], post = opt.method === &#x27;POST&#x27;;
+  const args = Object.fromEntries(new URLSearchParams(opt.body || &#x27;&#x27;));
+  let status = 200, body = {ok: true};
+  const need = () =&gt; { if (!MOCK.loggedIn) { status = 401; body = {error: &#x27;Please log in.&#x27;}; } return MOCK.loggedIn; };
+
+  if (path === &#x27;/api/state&#x27;)
+    body = Object.assign({hasAccount: MOCK.hasAccount, loggedIn: MOCK.loggedIn, setupDone: MOCK.setupDone, user: MOCK.user,
+      wifi: wifiState(), tryError: MOCK.tryState === &#x27;failed&#x27; ? MOCK.tryError : &#x27;&#x27;}, MOCK.finished ? {finished: wifiState()} : {});
+  else if (path === &#x27;/api/account&#x27;) {
+    if (args.pass.length &lt; 8) { status = 400; body = {error: &#x27;Password must be 8 to 64 characters.&#x27;}; }
+    else Object.assign(MOCK, {hasAccount: true, loggedIn: true, user: args.user});
+  }
+  else if (path === &#x27;/api/login&#x27;) MOCK.loggedIn = true;
+  else if (path === &#x27;/api/logout&#x27;) MOCK.loggedIn = false;
+  else if (path === &#x27;/api/scan&#x27; &amp;&amp; need()) {
+    if (url.includes(&#x27;start&#x27;)) { MOCK.scanning = true; setTimeout(() =&gt; MOCK.scanning = false, 1500); }
+    body = {scanning: MOCK.scanning, networks: MOCK.scanning ? [] : NETS};
+  }
+  else if (path === &#x27;/api/wifi&#x27; &amp;&amp; post &amp;&amp; need()) {
+    Object.assign(MOCK, {tryState: &#x27;trying&#x27;, trySsid: args.ssid});
+    setTimeout(() =&gt; {
+      if (args.pass === &#x27;wrong&#x27;) Object.assign(MOCK, {tryState: &#x27;failed&#x27;, tryError: &#x27;Couldn\&#x27;t connect. Check the password.&#x27;});
+      else { MOCK.tryState = &#x27;ok&#x27;; MOCK.wifi = {saved: args.ssid, connected: true}; MOCK.setupDone = true; MOCK.finished = true; }
+    }, 2500);
+  }
+  else if (path === &#x27;/api/wifi&#x27; &amp;&amp; need())
+    body = {state: MOCK.tryState, ssid: MOCK.trySsid, error: MOCK.tryError, wifi: wifiState()};
+
+  save();
+  return new Response(JSON.stringify(body), {status, headers: {&#x27;Content-Type&#x27;: &#x27;application/json&#x27;}});
+};
+
+document.querySelectorAll(&#x27;#pv button&#x27;).forEach(b =&gt; b.onclick = () =&gt; {
+  const v = b.dataset.v;
+  Object.assign(MOCK, {
+    new:      {hasAccount: false, loggedIn: false, setupDone: false, wifi: {saved: &#x27;&#x27;, connected: false}},
+    login:    {hasAccount: true, loggedIn: false},
+    setup:    {hasAccount: true, loggedIn: true, setupDone: false, wifi: {saved: &#x27;&#x27;, connected: false}},
+    settings: {hasAccount: true, loggedIn: true, setupDone: true, wifi: {saved: &#x27;HomeNetwork&#x27;, connected: true}},
+  }[v], {tryState: &#x27;idle&#x27;, finished: false});
+  save();
+  boot();
+});
+&lt;/script&gt;
+&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+let nets = [];
+let setupDone = false;
+
+async function api(path, data) {
+  const opt = data ? {method: &#x27;POST&#x27;, body: new URLSearchParams(data)} : {};
+  const r = await fetch(path, opt);
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  if (r.status === 401 &amp;&amp; path !== &#x27;/api/login&#x27;) show(&#x27;login&#x27;);
+  return Object.assign({ok: r.ok}, j);
+}
+
+function show(view) {
+  for (const v of [&#x27;account&#x27;, &#x27;login&#x27;, &#x27;main&#x27;]) $(v).classList.toggle(&#x27;hidden&#x27;, v !== view);
+  $(&#x27;logout&#x27;).classList.toggle(&#x27;hidden&#x27;, view !== &#x27;main&#x27; || !setupDone);   // not during setup
+}
+
+function msg(id, text, kind) {
+  $(id).className = &#x27;msg &#x27; + (kind || &#x27;&#x27;);
+  $(id).textContent = text || &#x27;&#x27;;
+}
+
+// While fn runs, the button shows a spinner instead of its label.
+async function busy(btn, fn) {
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  try { return await fn(); }
+  finally { btn.textContent = label; btn.disabled = false; }
+}
+
+document.querySelectorAll(&#x27;.eye&#x27;).forEach(b =&gt; b.onclick = () =&gt; {
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;;
+  b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+
+async function boot() {
+  const s = await api(&#x27;/api/state&#x27;);
+  if (s.finished) { setupDone = true; show(&#x27;main&#x27;); return showDone(s.finished); }
+  if (!s.hasAccount) return show(&#x27;account&#x27;);
+  if (!s.loggedIn) return show(&#x27;login&#x27;);
+  setupDone = s.setupDone;
+  show(&#x27;main&#x27;);
+  setMode();
+  renderWifi(s.wifi);
+  msg(&#x27;wifiMsg&#x27;, s.tryError, &#x27;err&#x27;);   // a failed attempt from before the page was reopened
+  // Spinner card until the first network list arrives, then the Wi-Fi card.
+  $(&#x27;wifiCard&#x27;).classList.add(&#x27;hidden&#x27;);
+  $(&#x27;loading&#x27;).classList.remove(&#x27;hidden&#x27;);
+  await loadNets();
+  $(&#x27;loading&#x27;).classList.add(&#x27;hidden&#x27;);
+  $(&#x27;wifiCard&#x27;).classList.remove(&#x27;hidden&#x27;);
+}
+
+$(&#x27;accountForm&#x27;).onsubmit = e =&gt; {
+  e.preventDefault();
+  if ($(&#x27;sp&#x27;).value !== $(&#x27;sp2&#x27;).value) return msg(&#x27;accountMsg&#x27;, &#x27;Passwords don\&#x27;t match.&#x27;, &#x27;err&#x27;);
+  busy(e.submitter || $(&#x27;accountForm&#x27;).querySelector(&#x27;.btn&#x27;), async () =&gt; {
+    const r = await api(&#x27;/api/account&#x27;, {user: $(&#x27;su&#x27;).value, pass: $(&#x27;sp&#x27;).value});
+    if (!r.ok) return msg(&#x27;accountMsg&#x27;, r.error || &#x27;Something went wrong.&#x27;, &#x27;err&#x27;);
+    msg(&#x27;accountMsg&#x27;, &#x27;&#x27;);
+    await boot();
+  });
+};
+
+$(&#x27;loginForm&#x27;).onsubmit = e =&gt; {
+  e.preventDefault();
+  busy(e.submitter || $(&#x27;loginForm&#x27;).querySelector(&#x27;.btn&#x27;), async () =&gt; {
+    const r = await api(&#x27;/api/login&#x27;, {user: $(&#x27;lu&#x27;).value, pass: $(&#x27;lp&#x27;).value});
+    if (!r.ok) return msg(&#x27;loginMsg&#x27;, r.error || &#x27;Something went wrong.&#x27;, &#x27;err&#x27;);
+    $(&#x27;lp&#x27;).value = &#x27;&#x27;;
+    msg(&#x27;loginMsg&#x27;, &#x27;&#x27;);
+    await boot();
+  });
+};
+
+$(&#x27;logout&#x27;).onclick = () =&gt; busy($(&#x27;logout&#x27;), async () =&gt; { await api(&#x27;/api/logout&#x27;, {}); show(&#x27;login&#x27;); });
+
+// First time: titled &quot;Setup&quot;; connecting to Wi-Fi finishes it. Afterwards the same card is &quot;Settings&quot;.
+function setMode() {
+  $(&#x27;mainTitle&#x27;).textContent = setupDone ? &#x27;Settings&#x27; : &#x27;Setup&#x27;;
+  $(&#x27;mainSub&#x27;).textContent = setupDone ? &#x27;Change how your remote is set up.&#x27;
+                                       : &#x27;Connect your remote to your home Wi-Fi.&#x27;;
+  $(&#x27;wifiCard&#x27;).classList.remove(&#x27;hidden&#x27;);
+  $(&#x27;doneCard&#x27;).classList.add(&#x27;hidden&#x27;);
+}
+
+function renderWifi(w) {
+  $(&#x27;status&#x27;).classList.toggle(&#x27;hidden&#x27;, !w.saved);
+  $(&#x27;dot&#x27;).classList.toggle(&#x27;on&#x27;, w.connected);
+  $(&#x27;curName&#x27;).textContent = w.saved;
+  $(&#x27;curMeta&#x27;).textContent = w.connected ? &#x27;Connected · &#x27; + w.ip : &#x27;Not connected&#x27;;
+}
+
+function fillNets() {
+  const sel = $(&#x27;net&#x27;), keep = sel.value;
+  sel.innerHTML = &#x27;&#x27;;
+  const add = (text, value) =&gt; { const o = document.createElement(&#x27;option&#x27;); o.text = text; o.value = value; sel.add(o); };
+  if (!nets.length) add(&#x27;No networks found&#x27;, &#x27;&#x27;);
+  nets.forEach((n, i) =&gt; add(n.ssid, i));
+  add(&#x27;Other network…&#x27;, &#x27;other&#x27;);
+  if ([...sel.options].some(o =&gt; o.value === keep)) sel.value = keep;
+  netChanged();
+}
+
+function netChanged() {
+  const v = $(&#x27;net&#x27;).value, n = nets[v];
+  $(&#x27;otherBox&#x27;).classList.toggle(&#x27;hidden&#x27;, v !== &#x27;other&#x27;);
+  $(&#x27;passBox&#x27;).classList.toggle(&#x27;hidden&#x27;, !!n &amp;&amp; !n.secure);   // open network: nothing to type
+}
+$(&#x27;net&#x27;).onchange = () =&gt; { netChanged(); msg(&#x27;wifiMsg&#x27;, &#x27;&#x27;); };
+$(&#x27;wp&#x27;).oninput = $(&#x27;ssid&#x27;).oninput = () =&gt; msg(&#x27;wifiMsg&#x27;, &#x27;&#x27;);   // error goes once they change something
+
+async function loadNets() {
+  let r = await api(&#x27;/api/scan?start=1&#x27;);
+  for (let i = 0; r.ok &amp;&amp; r.scanning &amp;&amp; i &lt; 20; i++) { await sleep(700); r = await api(&#x27;/api/scan&#x27;); }
+  if (r.ok) { nets = r.networks || []; fillNets(); }
+}
+$(&#x27;rescan&#x27;).onclick = () =&gt; busy($(&#x27;rescan&#x27;), loadNets);
+
+$(&#x27;wifiForm&#x27;).onsubmit = e =&gt; {
+  e.preventDefault();
+  const v = $(&#x27;net&#x27;).value, n = nets[v];
+  const ssid = v === &#x27;other&#x27; ? $(&#x27;ssid&#x27;).value.trim() : (n ? n.ssid : &#x27;&#x27;);
+  const pass = (n &amp;&amp; !n.secure) ? &#x27;&#x27; : $(&#x27;wp&#x27;).value;
+  if (!ssid) return msg(&#x27;wifiMsg&#x27;, &#x27;Pick a network.&#x27;, &#x27;err&#x27;);
+  msg(&#x27;wifiMsg&#x27;, &#x27;&#x27;);
+  busy($(&#x27;connect&#x27;), async () =&gt; {
+    const r = await api(&#x27;/api/wifi&#x27;, {ssid, pass});
+    if (!r.ok) return msg(&#x27;wifiMsg&#x27;, r.error || &#x27;Something went wrong.&#x27;, &#x27;err&#x27;);
+    // The device may briefly drop this connection while it switches channels, so keep asking.
+    for (let i = 0; i &lt; 60; i++) {
+      await sleep(1000);
+      let s;
+      try { s = await api(&#x27;/api/wifi&#x27;); } catch (err) { continue; }
+      if (s.state === &#x27;ok&#x27;) {
+        renderWifi(s.wifi);
+        $(&#x27;wp&#x27;).value = &#x27;&#x27;;
+        if (!setupDone) return showDone(s.wifi);   // the device finished setup when it connected
+        return msg(&#x27;wifiMsg&#x27;, &#x27;Connected.&#x27;, &#x27;ok&#x27;);
+      }
+      if (s.state === &#x27;failed&#x27;) return msg(&#x27;wifiMsg&#x27;, s.error || &#x27;Couldn\&#x27;t connect.&#x27;, &#x27;err&#x27;);
+    }
+    msg(&#x27;wifiMsg&#x27;, &#x27;Lost contact with the remote. Check its screen.&#x27;, &#x27;err&#x27;);
+  });
+};
+
+function showDone(w) {
+  setupDone = true;
+  const url = &#x27;http://&#x27; + w.ip;
+  $(&#x27;wifiCard&#x27;).classList.add(&#x27;hidden&#x27;);
+  $(&#x27;doneCard&#x27;).classList.remove(&#x27;hidden&#x27;);
+  $(&#x27;logout&#x27;).classList.add(&#x27;hidden&#x27;);
+  $(&#x27;loading&#x27;).classList.add(&#x27;hidden&#x27;);
+  $(&#x27;doneText&#x27;).innerHTML = &#x27;Your remote is connected to &lt;b&gt;&lt;/b&gt;. You can close this page and &#x27; +
+    &#x27;reconnect your phone to your home Wi-Fi. Change settings any time at &lt;a&gt;&lt;/a&gt;.&#x27;;
+  $(&#x27;doneText&#x27;).querySelector(&#x27;b&#x27;).textContent = w.saved;
+  const a = $(&#x27;doneText&#x27;).querySelector(&#x27;a&#x27;);
+  a.href = url;
+  a.textContent = url;
+}
+
+boot();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<div class="note"><h2>Setup flow (current)</h2><p>The live flow from the firmware with a fake device behind it. Use the
+black bar at the bottom of the phone to jump between screens. Wi-Fi password <code>wrong</code> fails.</p></div></div></section>
+<section data-view="all" class="view"><div class="all"><div class="col"><h3>A · Grouped list</h3><p>Chosen. Three short lists (Connections, Account, Remote); each row opens its own page with a back link. Version is shown in place. Factory reset is red and asks before erasing.</p><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;
+&lt;div id=&quot;home&quot;&gt;
+  &lt;h1 style=&quot;text-align:center;margin:4px 0 0&quot;&gt;Settings&lt;/h1&gt;
+  &lt;div class=&quot;section&quot;&gt;Connections&lt;/div&gt;
+  &lt;div class=&quot;list&quot;&gt;
+    &lt;button class=&quot;row&quot; data-go=&quot;wifi&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Wi-Fi&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;HomeNetwork&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+    &lt;button class=&quot;row&quot; data-go=&quot;ha&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Home Assistant&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Connected&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;section&quot;&gt;Account&lt;/div&gt;
+  &lt;div class=&quot;list&quot;&gt;
+    &lt;button class=&quot;row&quot; data-go=&quot;password&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Change password&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;section&quot;&gt;Remote&lt;/div&gt;
+  &lt;div class=&quot;list&quot;&gt;
+    &lt;button class=&quot;row&quot; data-go=&quot;update&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Update&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+    &lt;button class=&quot;row danger&quot; data-go=&quot;reset&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Factory reset&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+    &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Version&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;div id=&quot;p-wifi&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Wi-Fi&lt;/h1&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;p-ha&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Home Assistant&lt;/h1&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input value=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot; value=&quot;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;p-password&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Change password&lt;/h1&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;p-update&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Update&lt;/h1&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Installed version&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0&lt;/span&gt;&lt;/div&gt;
+&lt;label&gt;Firmware file (.bin)&lt;/label&gt;
+&lt;input type=&quot;file&quot; accept=&quot;.bin&quot; style=&quot;padding-top:10px&quot;&gt;
+&lt;div class=&quot;hint&quot;&gt;The remote restarts when the update is installed. Keep this page open until it finishes.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Installed. Restarting…&quot;&gt;Install update&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;p-reset&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Factory reset&lt;/h1&gt;
+&lt;p class=&quot;sub&quot; style=&quot;margin:6px 0 0&quot;&gt;Erases Wi-Fi, Home Assistant and your account. The remote goes back to the
+&lt;b&gt;Universal Remote&lt;/b&gt; setup network, as if new.&lt;/p&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn red&quot; data-save=&quot;Resetting…&quot; data-kind=&quot;err&quot;&gt;Erase everything and reset&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; { const b = e.target.closest(&#x27;[data-go]&#x27;); if (!b) return;
+  document.querySelectorAll(&#x27;.wrap &gt; div[id]&#x27;).forEach(d =&gt; d.classList.add(&#x27;hidden&#x27;));
+  $(b.dataset.go === &#x27;home&#x27; ? &#x27;home&#x27; : &#x27;p-&#x27; + b.dataset.go).classList.remove(&#x27;hidden&#x27;); scrollTo(0, 0); });&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div><div class="col"><h3>B · Tabs</h3><p>A segmented control across the top switches sections. Everything is one tap away and nothing scrolls far. Gets cramped past 4–5 sections.</p><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;&lt;div class=&quot;seg&quot;&gt;&lt;button data-tab=&quot;wifi&quot; class=on&gt;Wi-Fi&lt;/button&gt;&lt;button data-tab=&quot;ha&quot;&gt;Home Asst.&lt;/button&gt;&lt;button data-tab=&quot;device&quot;&gt;Device&lt;/button&gt;&lt;button data-tab=&quot;system&quot;&gt;System&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;t-wifi&quot; class=&quot;card&quot;&gt;&lt;h1&gt;Wi-Fi&lt;/h1&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;t-ha&quot; class=&quot;card hidden&quot;&gt;&lt;h1&gt;Home Assistant&lt;/h1&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input value=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot; value=&quot;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;t-device&quot; class=&quot;card hidden&quot;&gt;&lt;h1&gt;Device&lt;/h1&gt;
+&lt;label&gt;Remote name&lt;/label&gt;
+&lt;input value=&quot;Living Room Remote&quot;&gt;
+&lt;label&gt;Screen brightness&lt;/label&gt;
+&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;70&quot;&gt;
+&lt;label&gt;Screen turns off after&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;15 seconds&lt;/option&gt;&lt;option selected&gt;30 seconds&lt;/option&gt;&lt;option&gt;1 minute&lt;/option&gt;&lt;option&gt;5 minutes&lt;/option&gt;&lt;/select&gt;
+&lt;div class=&quot;row&quot; style=&quot;padding:0;border:0;margin-top:14px&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Button sounds&lt;/span&gt;
+  &lt;label class=&quot;switch&quot; style=&quot;margin:0&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;&lt;/span&gt;&lt;/label&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Saved.&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;t-system&quot; class=&quot;card hidden&quot;&gt;&lt;h1&gt;System&lt;/h1&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Firmware&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0 · up to date&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:10px&quot;&gt;&lt;span&gt;Battery&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;80%&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn secondary&quot; data-save=&quot;Restarting…&quot; data-kind=&quot;&quot;&gt;Restart remote&lt;/button&gt;
+&lt;button class=&quot;btn red&quot; onclick=&quot;confirm(&#x27;Erase all settings and start setup again?&#x27;)&quot;&gt;Factory reset&lt;/button&gt;&lt;hr style=&quot;border:0;border-top:1px solid var(--line);margin:22px 0 4px&quot;&gt;&lt;h2 style=&quot;margin-top:14px&quot;&gt;Password&lt;/h2&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+document.querySelectorAll(&#x27;[data-tab]&#x27;).forEach(b =&gt; b.onclick = () =&gt; {
+  document.querySelectorAll(&#x27;[data-tab]&#x27;).forEach(x =&gt; x.classList.toggle(&#x27;on&#x27;, x === b));
+  document.querySelectorAll(&#x27;[id^=&quot;t-&quot;]&#x27;).forEach(c =&gt; c.classList.toggle(&#x27;hidden&#x27;, c.id !== &#x27;t-&#x27; + b.dataset.tab)); });&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div><div class="col"><h3>C · One page of cards</h3><p>Every section is a card showing its current value; Edit opens the form in place. You see the whole state of the remote at a glance. Long page once several cards are open.</p><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;&lt;div style=&quot;text-align:center;margin:4px 0 18px&quot;&gt;&lt;h1&gt;Settings&lt;/h1&gt;&lt;p class=&quot;sub&quot; style=&quot;margin:0&quot;&gt;Living Room Remote&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;Wi-Fi&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;HomeNetwork · connected&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;Home Assistant&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;homeassistant.local · connected&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input value=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot; value=&quot;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;Device&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;Living Room Remote&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;label&gt;Remote name&lt;/label&gt;
+&lt;input value=&quot;Living Room Remote&quot;&gt;
+&lt;label&gt;Screen brightness&lt;/label&gt;
+&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;70&quot;&gt;
+&lt;label&gt;Screen turns off after&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;15 seconds&lt;/option&gt;&lt;option selected&gt;30 seconds&lt;/option&gt;&lt;option&gt;1 minute&lt;/option&gt;&lt;option&gt;5 minutes&lt;/option&gt;&lt;/select&gt;
+&lt;div class=&quot;row&quot; style=&quot;padding:0;border:0;margin-top:14px&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Button sounds&lt;/span&gt;
+  &lt;label class=&quot;switch&quot; style=&quot;margin:0&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;&lt;/span&gt;&lt;/label&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Saved.&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;Password&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;Last changed at setup&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;System&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;Firmware 0.3.0 · 80% battery&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Firmware&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0 · up to date&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:10px&quot;&gt;&lt;span&gt;Battery&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;80%&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn secondary&quot; data-save=&quot;Restarting…&quot; data-kind=&quot;&quot;&gt;Restart remote&lt;/button&gt;
+&lt;button class=&quot;btn red&quot; onclick=&quot;confirm(&#x27;Erase all settings and start setup again?&#x27;)&quot;&gt;Factory reset&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+document.querySelectorAll(&#x27;[data-edit]&#x27;).forEach(b =&gt; b.onclick = () =&gt; {
+  const body = b.closest(&#x27;.card&#x27;).lastElementChild, open = body.classList.toggle(&#x27;hidden&#x27;);
+  b.textContent = open ? &#x27;Edit&#x27; : &#x27;Close&#x27;; });&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div><div class="col"><h3>D · Status dashboard</h3><p>Status tiles first (Wi-Fi, Home Assistant, battery, firmware); tapping one slides up a sheet to edit it. Best for "is everything OK?" visits, feels most like an app.</p><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;
+&lt;div style=&quot;text-align:center;margin:4px 0 18px&quot;&gt;&lt;h1&gt;Living Room Remote&lt;/h1&gt;&lt;p class=&quot;sub&quot; style=&quot;margin:0&quot;&gt;Everything is working.&lt;/p&gt;&lt;/div&gt;
+&lt;div class=&quot;tiles&quot;&gt;
+  &lt;button class=&quot;tile&quot; data-sheet=&quot;wifi&quot;&gt;&lt;div class=&quot;k&quot;&gt;Wi-Fi&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;&lt;span class=&quot;dot on&quot;&gt;&lt;/span&gt; HomeNetwork&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;Strong signal&lt;/div&gt;&lt;/button&gt;
+  &lt;button class=&quot;tile&quot; data-sheet=&quot;ha&quot;&gt;&lt;div class=&quot;k&quot;&gt;Home Assistant&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;&lt;span class=&quot;dot on&quot;&gt;&lt;/span&gt; Connected&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;2026.12&lt;/div&gt;&lt;/button&gt;
+  &lt;button class=&quot;tile&quot; data-sheet=&quot;system&quot;&gt;&lt;div class=&quot;k&quot;&gt;Battery&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;80%&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;About 3 days left&lt;/div&gt;&lt;/button&gt;
+  &lt;button class=&quot;tile&quot; data-sheet=&quot;system&quot;&gt;&lt;div class=&quot;k&quot;&gt;Firmware&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;0.3.0&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;Up to date&lt;/div&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class=&quot;list&quot;&gt;
+  &lt;button class=&quot;row&quot; data-sheet=&quot;device&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Name, screen &amp;amp; sound&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+  &lt;button class=&quot;row&quot; data-sheet=&quot;account&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Password&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+  &lt;button class=&quot;row&quot; data-sheet=&quot;system&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Restart or reset&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div id=&quot;bg&quot; class=&quot;sheet-bg&quot;&gt;&lt;div class=&quot;sheet&quot;&gt;&lt;div class=&quot;grab&quot;&gt;&lt;/div&gt;&lt;h1 id=&quot;sheetTitle&quot;&gt;&lt;/h1&gt;&lt;div id=&quot;sheetBody&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;template id=&quot;s-wifi&quot;&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/template&gt;&lt;template id=&quot;s-ha&quot;&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input value=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot; value=&quot;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/template&gt;&lt;template id=&quot;s-device&quot;&gt;
+&lt;label&gt;Remote name&lt;/label&gt;
+&lt;input value=&quot;Living Room Remote&quot;&gt;
+&lt;label&gt;Screen brightness&lt;/label&gt;
+&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;70&quot;&gt;
+&lt;label&gt;Screen turns off after&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;15 seconds&lt;/option&gt;&lt;option selected&gt;30 seconds&lt;/option&gt;&lt;option&gt;1 minute&lt;/option&gt;&lt;option&gt;5 minutes&lt;/option&gt;&lt;/select&gt;
+&lt;div class=&quot;row&quot; style=&quot;padding:0;border:0;margin-top:14px&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Button sounds&lt;/span&gt;
+  &lt;label class=&quot;switch&quot; style=&quot;margin:0&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;&lt;/span&gt;&lt;/label&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Saved.&quot;&gt;Save&lt;/button&gt;&lt;/template&gt;&lt;template id=&quot;s-account&quot;&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/template&gt;&lt;template id=&quot;s-system&quot;&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Firmware&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0 · up to date&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:10px&quot;&gt;&lt;span&gt;Battery&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;80%&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn secondary&quot; data-save=&quot;Restarting…&quot; data-kind=&quot;&quot;&gt;Restart remote&lt;/button&gt;
+&lt;button class=&quot;btn red&quot; onclick=&quot;confirm(&#x27;Erase all settings and start setup again?&#x27;)&quot;&gt;Factory reset&lt;/button&gt;&lt;/template&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+const TITLES = {&#x27;wifi&#x27;: &#x27;Wi-Fi&#x27;, &#x27;ha&#x27;: &#x27;Home Assistant&#x27;, &#x27;device&#x27;: &#x27;Device&#x27;, &#x27;account&#x27;: &#x27;Password&#x27;, &#x27;system&#x27;: &#x27;System&#x27;};
+document.querySelectorAll(&#x27;[data-sheet]&#x27;).forEach(b =&gt; b.onclick = () =&gt; {
+  $(&#x27;sheetTitle&#x27;).textContent = TITLES[b.dataset.sheet];
+  $(&#x27;sheetBody&#x27;).innerHTML = $(&#x27;s-&#x27; + b.dataset.sheet).innerHTML;
+  $(&#x27;bg&#x27;).classList.add(&#x27;open&#x27;); });
+$(&#x27;bg&#x27;).onclick = e =&gt; { if (e.target === $(&#x27;bg&#x27;)) $(&#x27;bg&#x27;).classList.remove(&#x27;open&#x27;); };&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div><div class="col"><h3>E · Checklist</h3><p>Shown as it would look right after setup: what is still missing (Home Assistant) is pinned on top with its form open; done items sit in a list with ticks. Good for guiding first use; the same list works later.</p><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;&lt;div style=&quot;text-align:center;margin:4px 0 18px&quot;&gt;&lt;h1&gt;Settings&lt;/h1&gt;&lt;p class=&quot;sub&quot; style=&quot;margin:0&quot;&gt;1 thing left to set up.&lt;/p&gt;&lt;/div&gt;
+&lt;div class=&quot;card&quot; style=&quot;border-color:#24406e&quot;&gt;&lt;div class=&quot;check&quot;&gt;&lt;div class=&quot;ic&quot;&gt;2&lt;/div&gt;&lt;div class=&quot;grow&quot;&gt;&lt;h2&gt;Connect Home Assistant&lt;/h2&gt;
+  &lt;div class=&quot;val&quot; style=&quot;color:var(--muted);font-size:14px&quot;&gt;So the remote can control your lights and devices.&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div style=&quot;margin-top:6px&quot;&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input placeholder=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;list&quot;&gt;&lt;button class=&quot;row&quot; data-open=&quot;wifi&quot;&gt;&lt;span class=&quot;check grow&quot;&gt;&lt;span class=&quot;ic ok&quot;&gt;✓&lt;/span&gt;
+  &lt;span&gt;&lt;span style=&quot;display:block&quot;&gt;Wi-Fi&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Connected to HomeNetwork&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;&lt;button class=&quot;row&quot; data-open=&quot;device&quot;&gt;&lt;span class=&quot;check grow&quot;&gt;&lt;span class=&quot;ic ok&quot;&gt;✓&lt;/span&gt;
+  &lt;span&gt;&lt;span style=&quot;display:block&quot;&gt;Device&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Living Room Remote&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;&lt;button class=&quot;row&quot; data-open=&quot;account&quot;&gt;&lt;span class=&quot;check grow&quot;&gt;&lt;span class=&quot;ic ok&quot;&gt;✓&lt;/span&gt;
+  &lt;span&gt;&lt;span style=&quot;display:block&quot;&gt;Password&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Set&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;&lt;button class=&quot;row&quot; data-open=&quot;system&quot;&gt;&lt;span class=&quot;check grow&quot;&gt;&lt;span class=&quot;ic ok&quot;&gt;✓&lt;/span&gt;
+  &lt;span&gt;&lt;span style=&quot;display:block&quot;&gt;System&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Firmware 0.3.0 · 80% battery&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div id=&quot;e-wifi&quot; class=&quot;card hidden&quot;&gt;&lt;button class=&quot;back&quot; data-close&gt;‹ Settings&lt;/button&gt;&lt;h1&gt;Wi-Fi&lt;/h1&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;e-device&quot; class=&quot;card hidden&quot;&gt;&lt;button class=&quot;back&quot; data-close&gt;‹ Settings&lt;/button&gt;&lt;h1&gt;Device&lt;/h1&gt;
+&lt;label&gt;Remote name&lt;/label&gt;
+&lt;input value=&quot;Living Room Remote&quot;&gt;
+&lt;label&gt;Screen brightness&lt;/label&gt;
+&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;70&quot;&gt;
+&lt;label&gt;Screen turns off after&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;15 seconds&lt;/option&gt;&lt;option selected&gt;30 seconds&lt;/option&gt;&lt;option&gt;1 minute&lt;/option&gt;&lt;option&gt;5 minutes&lt;/option&gt;&lt;/select&gt;
+&lt;div class=&quot;row&quot; style=&quot;padding:0;border:0;margin-top:14px&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Button sounds&lt;/span&gt;
+  &lt;label class=&quot;switch&quot; style=&quot;margin:0&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;&lt;/span&gt;&lt;/label&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Saved.&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;e-account&quot; class=&quot;card hidden&quot;&gt;&lt;button class=&quot;back&quot; data-close&gt;‹ Settings&lt;/button&gt;&lt;h1&gt;Password&lt;/h1&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;e-system&quot; class=&quot;card hidden&quot;&gt;&lt;button class=&quot;back&quot; data-close&gt;‹ Settings&lt;/button&gt;&lt;h1&gt;System&lt;/h1&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Firmware&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0 · up to date&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:10px&quot;&gt;&lt;span&gt;Battery&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;80%&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn secondary&quot; data-save=&quot;Restarting…&quot; data-kind=&quot;&quot;&gt;Restart remote&lt;/button&gt;
+&lt;button class=&quot;btn red&quot; onclick=&quot;confirm(&#x27;Erase all settings and start setup again?&#x27;)&quot;&gt;Factory reset&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const o = e.target.closest(&#x27;[data-open]&#x27;), c = e.target.closest(&#x27;[data-close]&#x27;);
+  if (!o &amp;&amp; !c) return;
+  document.querySelectorAll(&#x27;.wrap &gt; .card, .wrap &gt; .list&#x27;).forEach(x =&gt; x.classList.toggle(&#x27;hidden&#x27;, !!o));
+  document.querySelector(&#x27;.wrap &gt; div[style]&#x27;).classList.toggle(&#x27;hidden&#x27;, !!o);
+  document.querySelectorAll(&#x27;[id^=&quot;e-&quot;]&#x27;).forEach(x =&gt; x.classList.toggle(&#x27;hidden&#x27;, !o || x.id !== &#x27;e-&#x27; + o.dataset.open));
+  scrollTo(0, 0); });&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe></div></div></section><section data-view="A" class="view"><div class="one"><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;
+&lt;div id=&quot;home&quot;&gt;
+  &lt;h1 style=&quot;text-align:center;margin:4px 0 0&quot;&gt;Settings&lt;/h1&gt;
+  &lt;div class=&quot;section&quot;&gt;Connections&lt;/div&gt;
+  &lt;div class=&quot;list&quot;&gt;
+    &lt;button class=&quot;row&quot; data-go=&quot;wifi&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Wi-Fi&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;HomeNetwork&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+    &lt;button class=&quot;row&quot; data-go=&quot;ha&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Home Assistant&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Connected&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;section&quot;&gt;Account&lt;/div&gt;
+  &lt;div class=&quot;list&quot;&gt;
+    &lt;button class=&quot;row&quot; data-go=&quot;password&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Change password&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;section&quot;&gt;Remote&lt;/div&gt;
+  &lt;div class=&quot;list&quot;&gt;
+    &lt;button class=&quot;row&quot; data-go=&quot;update&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Update&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+    &lt;button class=&quot;row danger&quot; data-go=&quot;reset&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Factory reset&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+    &lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Version&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;div id=&quot;p-wifi&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Wi-Fi&lt;/h1&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;p-ha&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Home Assistant&lt;/h1&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input value=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot; value=&quot;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;p-password&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Change password&lt;/h1&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;p-update&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Update&lt;/h1&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Installed version&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0&lt;/span&gt;&lt;/div&gt;
+&lt;label&gt;Firmware file (.bin)&lt;/label&gt;
+&lt;input type=&quot;file&quot; accept=&quot;.bin&quot; style=&quot;padding-top:10px&quot;&gt;
+&lt;div class=&quot;hint&quot;&gt;The remote restarts when the update is installed. Keep this page open until it finishes.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Installed. Restarting…&quot;&gt;Install update&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div id=&quot;p-reset&quot; class=&quot;hidden&quot;&gt;&lt;button class=&quot;back&quot; data-go=&quot;home&quot;&gt;‹ Settings&lt;/button&gt;
+  &lt;div class=&quot;card&quot;&gt;&lt;h1&gt;Factory reset&lt;/h1&gt;
+&lt;p class=&quot;sub&quot; style=&quot;margin:6px 0 0&quot;&gt;Erases Wi-Fi, Home Assistant and your account. The remote goes back to the
+&lt;b&gt;Universal Remote&lt;/b&gt; setup network, as if new.&lt;/p&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn red&quot; data-save=&quot;Resetting…&quot; data-kind=&quot;err&quot;&gt;Erase everything and reset&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; { const b = e.target.closest(&#x27;[data-go]&#x27;); if (!b) return;
+  document.querySelectorAll(&#x27;.wrap &gt; div[id]&#x27;).forEach(d =&gt; d.classList.add(&#x27;hidden&#x27;));
+  $(b.dataset.go === &#x27;home&#x27; ? &#x27;home&#x27; : &#x27;p-&#x27; + b.dataset.go).classList.remove(&#x27;hidden&#x27;); scrollTo(0, 0); });&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe><div class="note"><h2>A · Grouped list</h2><p>Chosen. Three short lists (Connections, Account, Remote); each row opens its own page with a back link. Version is shown in place. Factory reset is red and asks before erasing.</p><p class="dim">Everything is clickable. Save buttons are fake.</p></div></div></section><section data-view="B" class="view"><div class="one"><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;&lt;div class=&quot;seg&quot;&gt;&lt;button data-tab=&quot;wifi&quot; class=on&gt;Wi-Fi&lt;/button&gt;&lt;button data-tab=&quot;ha&quot;&gt;Home Asst.&lt;/button&gt;&lt;button data-tab=&quot;device&quot;&gt;Device&lt;/button&gt;&lt;button data-tab=&quot;system&quot;&gt;System&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;t-wifi&quot; class=&quot;card&quot;&gt;&lt;h1&gt;Wi-Fi&lt;/h1&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;t-ha&quot; class=&quot;card hidden&quot;&gt;&lt;h1&gt;Home Assistant&lt;/h1&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input value=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot; value=&quot;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;t-device&quot; class=&quot;card hidden&quot;&gt;&lt;h1&gt;Device&lt;/h1&gt;
+&lt;label&gt;Remote name&lt;/label&gt;
+&lt;input value=&quot;Living Room Remote&quot;&gt;
+&lt;label&gt;Screen brightness&lt;/label&gt;
+&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;70&quot;&gt;
+&lt;label&gt;Screen turns off after&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;15 seconds&lt;/option&gt;&lt;option selected&gt;30 seconds&lt;/option&gt;&lt;option&gt;1 minute&lt;/option&gt;&lt;option&gt;5 minutes&lt;/option&gt;&lt;/select&gt;
+&lt;div class=&quot;row&quot; style=&quot;padding:0;border:0;margin-top:14px&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Button sounds&lt;/span&gt;
+  &lt;label class=&quot;switch&quot; style=&quot;margin:0&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;&lt;/span&gt;&lt;/label&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Saved.&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;t-system&quot; class=&quot;card hidden&quot;&gt;&lt;h1&gt;System&lt;/h1&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Firmware&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0 · up to date&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:10px&quot;&gt;&lt;span&gt;Battery&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;80%&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn secondary&quot; data-save=&quot;Restarting…&quot; data-kind=&quot;&quot;&gt;Restart remote&lt;/button&gt;
+&lt;button class=&quot;btn red&quot; onclick=&quot;confirm(&#x27;Erase all settings and start setup again?&#x27;)&quot;&gt;Factory reset&lt;/button&gt;&lt;hr style=&quot;border:0;border-top:1px solid var(--line);margin:22px 0 4px&quot;&gt;&lt;h2 style=&quot;margin-top:14px&quot;&gt;Password&lt;/h2&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+document.querySelectorAll(&#x27;[data-tab]&#x27;).forEach(b =&gt; b.onclick = () =&gt; {
+  document.querySelectorAll(&#x27;[data-tab]&#x27;).forEach(x =&gt; x.classList.toggle(&#x27;on&#x27;, x === b));
+  document.querySelectorAll(&#x27;[id^=&quot;t-&quot;]&#x27;).forEach(c =&gt; c.classList.toggle(&#x27;hidden&#x27;, c.id !== &#x27;t-&#x27; + b.dataset.tab)); });&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe><div class="note"><h2>B · Tabs</h2><p>A segmented control across the top switches sections. Everything is one tap away and nothing scrolls far. Gets cramped past 4–5 sections.</p><p class="dim">Everything is clickable. Save buttons are fake.</p></div></div></section><section data-view="C" class="view"><div class="one"><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;&lt;div style=&quot;text-align:center;margin:4px 0 18px&quot;&gt;&lt;h1&gt;Settings&lt;/h1&gt;&lt;p class=&quot;sub&quot; style=&quot;margin:0&quot;&gt;Living Room Remote&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;Wi-Fi&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;HomeNetwork · connected&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;Home Assistant&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;homeassistant.local · connected&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input value=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot; value=&quot;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;Device&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;Living Room Remote&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;label&gt;Remote name&lt;/label&gt;
+&lt;input value=&quot;Living Room Remote&quot;&gt;
+&lt;label&gt;Screen brightness&lt;/label&gt;
+&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;70&quot;&gt;
+&lt;label&gt;Screen turns off after&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;15 seconds&lt;/option&gt;&lt;option selected&gt;30 seconds&lt;/option&gt;&lt;option&gt;1 minute&lt;/option&gt;&lt;option&gt;5 minutes&lt;/option&gt;&lt;/select&gt;
+&lt;div class=&quot;row&quot; style=&quot;padding:0;border:0;margin-top:14px&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Button sounds&lt;/span&gt;
+  &lt;label class=&quot;switch&quot; style=&quot;margin:0&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;&lt;/span&gt;&lt;/label&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Saved.&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;Password&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;Last changed at setup&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;summary&quot;&gt;&lt;div&gt;&lt;h2&gt;System&lt;/h2&gt;&lt;div class=&quot;val&quot;&gt;Firmware 0.3.0 · 80% battery&lt;/div&gt;&lt;/div&gt;
+  &lt;button class=&quot;ghost&quot; data-edit&gt;Edit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;hidden&quot; style=&quot;margin-top:6px&quot;&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Firmware&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0 · up to date&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:10px&quot;&gt;&lt;span&gt;Battery&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;80%&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn secondary&quot; data-save=&quot;Restarting…&quot; data-kind=&quot;&quot;&gt;Restart remote&lt;/button&gt;
+&lt;button class=&quot;btn red&quot; onclick=&quot;confirm(&#x27;Erase all settings and start setup again?&#x27;)&quot;&gt;Factory reset&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+document.querySelectorAll(&#x27;[data-edit]&#x27;).forEach(b =&gt; b.onclick = () =&gt; {
+  const body = b.closest(&#x27;.card&#x27;).lastElementChild, open = body.classList.toggle(&#x27;hidden&#x27;);
+  b.textContent = open ? &#x27;Edit&#x27; : &#x27;Close&#x27;; });&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe><div class="note"><h2>C · One page of cards</h2><p>Every section is a card showing its current value; Edit opens the form in place. You see the whole state of the remote at a glance. Long page once several cards are open.</p><p class="dim">Everything is clickable. Save buttons are fake.</p></div></div></section><section data-view="D" class="view"><div class="one"><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;
+&lt;div style=&quot;text-align:center;margin:4px 0 18px&quot;&gt;&lt;h1&gt;Living Room Remote&lt;/h1&gt;&lt;p class=&quot;sub&quot; style=&quot;margin:0&quot;&gt;Everything is working.&lt;/p&gt;&lt;/div&gt;
+&lt;div class=&quot;tiles&quot;&gt;
+  &lt;button class=&quot;tile&quot; data-sheet=&quot;wifi&quot;&gt;&lt;div class=&quot;k&quot;&gt;Wi-Fi&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;&lt;span class=&quot;dot on&quot;&gt;&lt;/span&gt; HomeNetwork&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;Strong signal&lt;/div&gt;&lt;/button&gt;
+  &lt;button class=&quot;tile&quot; data-sheet=&quot;ha&quot;&gt;&lt;div class=&quot;k&quot;&gt;Home Assistant&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;&lt;span class=&quot;dot on&quot;&gt;&lt;/span&gt; Connected&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;2026.12&lt;/div&gt;&lt;/button&gt;
+  &lt;button class=&quot;tile&quot; data-sheet=&quot;system&quot;&gt;&lt;div class=&quot;k&quot;&gt;Battery&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;80%&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;About 3 days left&lt;/div&gt;&lt;/button&gt;
+  &lt;button class=&quot;tile&quot; data-sheet=&quot;system&quot;&gt;&lt;div class=&quot;k&quot;&gt;Firmware&lt;/div&gt;&lt;div class=&quot;v&quot;&gt;0.3.0&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;Up to date&lt;/div&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div class=&quot;list&quot;&gt;
+  &lt;button class=&quot;row&quot; data-sheet=&quot;device&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Name, screen &amp;amp; sound&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+  &lt;button class=&quot;row&quot; data-sheet=&quot;account&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Password&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+  &lt;button class=&quot;row&quot; data-sheet=&quot;system&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Restart or reset&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;
+&lt;/div&gt;
+&lt;div id=&quot;bg&quot; class=&quot;sheet-bg&quot;&gt;&lt;div class=&quot;sheet&quot;&gt;&lt;div class=&quot;grab&quot;&gt;&lt;/div&gt;&lt;h1 id=&quot;sheetTitle&quot;&gt;&lt;/h1&gt;&lt;div id=&quot;sheetBody&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;template id=&quot;s-wifi&quot;&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/template&gt;&lt;template id=&quot;s-ha&quot;&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input value=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot; value=&quot;eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/template&gt;&lt;template id=&quot;s-device&quot;&gt;
+&lt;label&gt;Remote name&lt;/label&gt;
+&lt;input value=&quot;Living Room Remote&quot;&gt;
+&lt;label&gt;Screen brightness&lt;/label&gt;
+&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;70&quot;&gt;
+&lt;label&gt;Screen turns off after&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;15 seconds&lt;/option&gt;&lt;option selected&gt;30 seconds&lt;/option&gt;&lt;option&gt;1 minute&lt;/option&gt;&lt;option&gt;5 minutes&lt;/option&gt;&lt;/select&gt;
+&lt;div class=&quot;row&quot; style=&quot;padding:0;border:0;margin-top:14px&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Button sounds&lt;/span&gt;
+  &lt;label class=&quot;switch&quot; style=&quot;margin:0&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;&lt;/span&gt;&lt;/label&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Saved.&quot;&gt;Save&lt;/button&gt;&lt;/template&gt;&lt;template id=&quot;s-account&quot;&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/template&gt;&lt;template id=&quot;s-system&quot;&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Firmware&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0 · up to date&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:10px&quot;&gt;&lt;span&gt;Battery&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;80%&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn secondary&quot; data-save=&quot;Restarting…&quot; data-kind=&quot;&quot;&gt;Restart remote&lt;/button&gt;
+&lt;button class=&quot;btn red&quot; onclick=&quot;confirm(&#x27;Erase all settings and start setup again?&#x27;)&quot;&gt;Factory reset&lt;/button&gt;&lt;/template&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+const TITLES = {&#x27;wifi&#x27;: &#x27;Wi-Fi&#x27;, &#x27;ha&#x27;: &#x27;Home Assistant&#x27;, &#x27;device&#x27;: &#x27;Device&#x27;, &#x27;account&#x27;: &#x27;Password&#x27;, &#x27;system&#x27;: &#x27;System&#x27;};
+document.querySelectorAll(&#x27;[data-sheet]&#x27;).forEach(b =&gt; b.onclick = () =&gt; {
+  $(&#x27;sheetTitle&#x27;).textContent = TITLES[b.dataset.sheet];
+  $(&#x27;sheetBody&#x27;).innerHTML = $(&#x27;s-&#x27; + b.dataset.sheet).innerHTML;
+  $(&#x27;bg&#x27;).classList.add(&#x27;open&#x27;); });
+$(&#x27;bg&#x27;).onclick = e =&gt; { if (e.target === $(&#x27;bg&#x27;)) $(&#x27;bg&#x27;).classList.remove(&#x27;open&#x27;); };&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe><div class="note"><h2>D · Status dashboard</h2><p>Status tiles first (Wi-Fi, Home Assistant, battery, firmware); tapping one slides up a sheet to edit it. Best for "is everything OK?" visits, feels most like an app.</p><p class="dim">Everything is clickable. Save buttons are fake.</p></div></div></section><section data-view="E" class="view"><div class="one"><iframe class="phone" style="height:780px" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
+:root{--bg:#111113;--card:#1c1c1f;--field:#141416;--line:#2c2c30;--text:#ececef;--muted:#9a9aa2;
+--accent:#3b82f6;--err:#f87171;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,&quot;Segoe UI&quot;,Roboto,sans-serif}
+.wrap{max-width:420px;margin:0 auto;padding:24px 16px 40px}
+header{position:relative;display:flex;align-items:center;justify-content:center;height:36px;margin-bottom:20px}
+#logout{position:absolute;right:0}
+.brand{font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:14px;text-align:center}
+/* everything in a card is centred except labels, fields and errors */
+label,input,select,.msg{text-align:left}
+h1{font-size:20px;margin:0 0 4px}
+h2{font-size:16px;margin:0}
+.sub{color:var(--muted);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+input,select{width:100%;height:44px;padding:0 12px;background:var(--field);border:1px solid var(--line);
+border-radius:10px;color:var(--text);font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; width=&#x27;12&#x27; height=&#x27;8&#x27;%3E%3Cpath d=&#x27;M1 1l5 5 5-5&#x27; fill=&#x27;none&#x27; stroke=&#x27;%239a9aa2&#x27; stroke-width=&#x27;2&#x27;/%3E%3C/svg%3E&quot;);
+background-repeat:no-repeat;background-position:right 14px center}
+button{font:inherit;cursor:pointer}
+button:disabled{cursor:default}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:46px;margin-top:20px;border:0;
+border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn:disabled{opacity:.55}
+.ghost{display:inline-flex;align-items:center;justify-content:center;min-width:76px;height:32px;padding:0 12px;
+background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+.ghost:hover:not(:disabled){color:var(--text)}
+.pw{position:relative}
+.pw input{padding-right:64px}
+.pw .ghost{position:absolute;right:6px;top:6px;min-width:0;border:0}
+.msg{margin-top:12px;font-size:14px}
+.msg:empty{display:none}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.msg.above{margin:16px 0 -6px}   /* errors sit just above the blue button */
+.cardhead{position:relative;display:flex;align-items:center;justify-content:center;height:32px}
+.cardhead .ghost{position:absolute;right:0}
+.status{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 14px;margin-top:14px;background:var(--field);
+border:1px solid var(--line);border-radius:10px}
+.status .meta{color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#55555c;flex:none}
+.dot.on{background:var(--accent)}
+.spin{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;
+animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.loading{display:flex;justify-content:center;padding:56px 0}
+.loading .spin{width:28px;height:28px;border-width:3px;color:var(--accent)}
+.hidden{display:none!important}
+.done a{color:var(--accent)}
+
+body{padding-bottom:20px}
+.section{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 6px 8px;text-align:left}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:0 16px;background:none;border:0;
+border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left}
+.row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1}
+.row .val{color:var(--muted);font-size:14px}
+.row .chev{color:#5c5c63;font-size:18px;margin-left:2px}
+.row.danger{color:var(--err)}
+.dot{display:inline-block;vertical-align:1px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+font-size:12px;color:var(--muted)}
+.pills{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:4px;background:none;border:0;color:var(--accent);padding:0;margin:0 0 14px;
+font-size:15px}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:background .15s}
+.switch span::after{content:&quot;&quot;;position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+transition:transform .15s}
+.switch input:checked+span{background:var(--accent)}
+.switch input:checked+span::after{transform:translateX(18px)}
+input[type=range]{height:auto;padding:0;border:0;background:none;accent-color:var(--accent)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;height:34px;border:0;border-radius:8px;background:none;color:var(--muted);font-size:13px}
+.seg button.on{background:#2c2c31;color:var(--text)}
+.btn.secondary{background:#2c2c31;color:var(--text)}
+.btn.red{background:transparent;border:1px solid #4a2a2a;color:var(--err)}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+.summary .val{color:var(--muted);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--text);
+font:inherit;cursor:pointer}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+.sheet-bg.open{display:flex}
+.sheet{width:100%;max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-bottom:0;
+border-radius:16px 16px 0 0;padding:10px 20px 26px;max-height:85vh;overflow:auto;text-align:center}
+.grab{width:36px;height:4px;border-radius:2px;background:#3a3a40;margin:0 auto 14px}
+.check{display:flex;align-items:center;gap:12px;text-align:left}
+.check .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;
+background:#2c2c31;color:var(--muted)}
+.check .ic.ok{background:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:13px;text-align:left;margin-top:6px}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;wrap&quot;&gt;&lt;header&gt;&lt;div class=&quot;brand&quot;&gt;Universal Remote&lt;/div&gt;&lt;button class=&quot;ghost&quot; style=&quot;position:absolute;right:0&quot;&gt;Log out&lt;/button&gt;&lt;/header&gt;&lt;div style=&quot;text-align:center;margin:4px 0 18px&quot;&gt;&lt;h1&gt;Settings&lt;/h1&gt;&lt;p class=&quot;sub&quot; style=&quot;margin:0&quot;&gt;1 thing left to set up.&lt;/p&gt;&lt;/div&gt;
+&lt;div class=&quot;card&quot; style=&quot;border-color:#24406e&quot;&gt;&lt;div class=&quot;check&quot;&gt;&lt;div class=&quot;ic&quot;&gt;2&lt;/div&gt;&lt;div class=&quot;grow&quot;&gt;&lt;h2&gt;Connect Home Assistant&lt;/h2&gt;
+  &lt;div class=&quot;val&quot; style=&quot;color:var(--muted);font-size:14px&quot;&gt;So the remote can control your lights and devices.&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+  &lt;div style=&quot;margin-top:6px&quot;&gt;
+&lt;label&gt;Home Assistant address&lt;/label&gt;
+&lt;input placeholder=&quot;http://homeassistant.local:8123&quot;&gt;
+&lt;label&gt;Long-lived access token&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;hint&quot;&gt;Create one in Home Assistant: your profile → Security → Long-lived access tokens.&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected to Home Assistant 2026.12.&quot;&gt;Save and test&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;list&quot;&gt;&lt;button class=&quot;row&quot; data-open=&quot;wifi&quot;&gt;&lt;span class=&quot;check grow&quot;&gt;&lt;span class=&quot;ic ok&quot;&gt;✓&lt;/span&gt;
+  &lt;span&gt;&lt;span style=&quot;display:block&quot;&gt;Wi-Fi&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Connected to HomeNetwork&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;&lt;button class=&quot;row&quot; data-open=&quot;device&quot;&gt;&lt;span class=&quot;check grow&quot;&gt;&lt;span class=&quot;ic ok&quot;&gt;✓&lt;/span&gt;
+  &lt;span&gt;&lt;span style=&quot;display:block&quot;&gt;Device&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Living Room Remote&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;&lt;button class=&quot;row&quot; data-open=&quot;account&quot;&gt;&lt;span class=&quot;check grow&quot;&gt;&lt;span class=&quot;ic ok&quot;&gt;✓&lt;/span&gt;
+  &lt;span&gt;&lt;span style=&quot;display:block&quot;&gt;Password&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Set&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;&lt;button class=&quot;row&quot; data-open=&quot;system&quot;&gt;&lt;span class=&quot;check grow&quot;&gt;&lt;span class=&quot;ic ok&quot;&gt;✓&lt;/span&gt;
+  &lt;span&gt;&lt;span style=&quot;display:block&quot;&gt;System&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;Firmware 0.3.0 · 80% battery&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;chev&quot;&gt;›&lt;/span&gt;&lt;/button&gt;&lt;/div&gt;
+&lt;div id=&quot;e-wifi&quot; class=&quot;card hidden&quot;&gt;&lt;button class=&quot;back&quot; data-close&gt;‹ Settings&lt;/button&gt;&lt;h1&gt;Wi-Fi&lt;/h1&gt;
+&lt;div class=&quot;status&quot;&gt;&lt;div class=&quot;dot on&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;div&gt;HomeNetwork&lt;/div&gt;&lt;div class=&quot;meta&quot;&gt;Connected · 192.168.1.42&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;label&gt;Network&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;HomeNetwork&lt;/option&gt;&lt;option&gt;HomeNetwork-5G&lt;/option&gt;&lt;option&gt;Neighbour WiFi&lt;/option&gt;&lt;option&gt;Other network…&lt;/option&gt;&lt;/select&gt;
+&lt;label&gt;Password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Connected.&quot;&gt;Connect&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;e-device&quot; class=&quot;card hidden&quot;&gt;&lt;button class=&quot;back&quot; data-close&gt;‹ Settings&lt;/button&gt;&lt;h1&gt;Device&lt;/h1&gt;
+&lt;label&gt;Remote name&lt;/label&gt;
+&lt;input value=&quot;Living Room Remote&quot;&gt;
+&lt;label&gt;Screen brightness&lt;/label&gt;
+&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;100&quot; value=&quot;70&quot;&gt;
+&lt;label&gt;Screen turns off after&lt;/label&gt;
+&lt;select&gt;&lt;option&gt;15 seconds&lt;/option&gt;&lt;option selected&gt;30 seconds&lt;/option&gt;&lt;option&gt;1 minute&lt;/option&gt;&lt;option&gt;5 minutes&lt;/option&gt;&lt;/select&gt;
+&lt;div class=&quot;row&quot; style=&quot;padding:0;border:0;margin-top:14px&quot;&gt;&lt;span class=&quot;grow&quot;&gt;Button sounds&lt;/span&gt;
+  &lt;label class=&quot;switch&quot; style=&quot;margin:0&quot;&gt;&lt;input type=&quot;checkbox&quot; checked&gt;&lt;span&gt;&lt;/span&gt;&lt;/label&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Saved.&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;e-account&quot; class=&quot;card hidden&quot;&gt;&lt;button class=&quot;back&quot; data-close&gt;‹ Settings&lt;/button&gt;&lt;h1&gt;Password&lt;/h1&gt;
+&lt;label&gt;Current password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;label&gt;New password&lt;/label&gt;
+&lt;div class=&quot;pw&quot;&gt;&lt;input type=&quot;password&quot;&gt;&lt;button type=&quot;button&quot; class=&quot;ghost eye&quot;&gt;Show&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn&quot; data-save=&quot;Password changed.&quot;&gt;Change password&lt;/button&gt;&lt;/div&gt;&lt;div id=&quot;e-system&quot; class=&quot;card hidden&quot;&gt;&lt;button class=&quot;back&quot; data-close&gt;‹ Settings&lt;/button&gt;&lt;h1&gt;System&lt;/h1&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:6px&quot;&gt;&lt;span&gt;Firmware&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;0.3.0 · up to date&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;summary&quot; style=&quot;margin-top:10px&quot;&gt;&lt;span&gt;Battery&lt;/span&gt;&lt;span class=&quot;val&quot;&gt;80%&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;msg above&quot;&gt;&lt;/div&gt;
+&lt;button class=&quot;btn secondary&quot; data-save=&quot;Restarting…&quot; data-kind=&quot;&quot;&gt;Restart remote&lt;/button&gt;
+&lt;button class=&quot;btn red&quot; onclick=&quot;confirm(&#x27;Erase all settings and start setup again?&#x27;)&quot;&gt;Factory reset&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;script&gt;
+const $ = id =&gt; document.getElementById(id);
+const sleep = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+function msg(el, text, kind) { el.className = &#x27;msg above &#x27; + (kind || &#x27;&#x27;); el.textContent = text || &#x27;&#x27;; }
+// Fake save: spinner in the button, then a note above it.
+document.addEventListener(&#x27;click&#x27;, async e =&gt; {
+  const b = e.target.closest(&#x27;[data-save]&#x27;);
+  if (!b) return;
+  e.preventDefault();
+  const label = b.textContent, note = b.previousElementSibling;
+  b.disabled = true; b.innerHTML = &#x27;&lt;span class=&quot;spin&quot;&gt;&lt;/span&gt;&#x27;;
+  await sleep(900);
+  b.textContent = label; b.disabled = false;
+  if (note &amp;&amp; note.classList.contains(&#x27;msg&#x27;)) msg(note, b.dataset.save, b.dataset.kind || &#x27;ok&#x27;);
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const b = e.target.closest(&#x27;.eye&#x27;);
+  if (!b) return;
+  const i = b.previousElementSibling, hide = i.type === &#x27;password&#x27;;
+  i.type = hide ? &#x27;text&#x27; : &#x27;password&#x27;; b.textContent = hide ? &#x27;Hide&#x27; : &#x27;Show&#x27;;
+});
+document.addEventListener(&#x27;click&#x27;, e =&gt; {
+  const o = e.target.closest(&#x27;[data-open]&#x27;), c = e.target.closest(&#x27;[data-close]&#x27;);
+  if (!o &amp;&amp; !c) return;
+  document.querySelectorAll(&#x27;.wrap &gt; .card, .wrap &gt; .list&#x27;).forEach(x =&gt; x.classList.toggle(&#x27;hidden&#x27;, !!o));
+  document.querySelector(&#x27;.wrap &gt; div[style]&#x27;).classList.toggle(&#x27;hidden&#x27;, !!o);
+  document.querySelectorAll(&#x27;[id^=&quot;e-&quot;]&#x27;).forEach(x =&gt; x.classList.toggle(&#x27;hidden&#x27;, !o || x.id !== &#x27;e-&#x27; + o.dataset.open));
+  scrollTo(0, 0); });&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe><div class="note"><h2>E · Checklist</h2><p>Shown as it would look right after setup: what is still missing (Home Assistant) is pinned on top with its form open; done items sit in a list with ticks. Good for guiding first use; the same list works later.</p><p class="dim">Everything is clickable. Save buttons are fake.</p></div></div></section>
+<script>
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.dataset.view === b.dataset.v));
+});
+</script>
+</body></html>
