@@ -6,7 +6,6 @@
 // 3rd field = page to open on Centre (nullptr = not built yet).
 static const CarouselItem ITEMS[] = {
   {"Lights",   &ICON_LIGHTS,   nullptr},
-  {"Scenes",   &ICON_SCENES,   nullptr},
   {"Settings", &ICON_SETTINGS, &settingsPage},
 };
 static Carousel carousel = {ITEMS, ITEM_COUNT(ITEMS), true};   // the home menu wraps

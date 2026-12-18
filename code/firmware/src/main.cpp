@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "drivers/buttons.h"
+#include "drivers/sound.h"
 #include "ui/ui.h"
 #include "ui/pages/menu_page.h"
 
@@ -10,6 +11,7 @@ void setup()
   Serial.println("Remote firmware booted");
 
   buttonsBegin();
+  soundBegin();
   uiBegin();
 
   // Placeholder status until Wi-Fi and the battery gauge exist.
@@ -25,6 +27,7 @@ static uint32_t lastFrame = 0;
 
 void loop()
 {
+  soundUpdate();
   bool dirty = false;
 
   Button b = buttonsPoll();

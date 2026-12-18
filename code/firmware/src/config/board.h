@@ -16,6 +16,8 @@ constexpr uint8_t OLED_ADDR = 0x3C;
   constexpr int PIN_SCL = 9;
   // Order: up, down, left, right, centre, back (adjust to match your wiring)
   constexpr int BTN_PINS[] = {1, 2, 42, 41, 40, 39};
+  // Passive buzzer / small speaker: pin -> speaker -> GND (add a transistor for a louder speaker).
+  constexpr int PIN_BUZZER = 4;
 
 #elif defined(BOARD_C3_XIAO)
   // Seeed XIAO ESP32-C3. I2C uses the XIAO defaults (D4 / D5).
@@ -23,6 +25,8 @@ constexpr uint8_t OLED_ADDR = 0x3C;
   constexpr int PIN_SCL = 7;
   // TODO: choose real pins once the board is wired (prefer GPIO0-5 for deep-sleep wake).
   constexpr int BTN_PINS[] = {-1, -1, -1, -1, -1, -1};
+  // TODO: choose a real pin. -1 = no speaker (sound calls do nothing).
+  constexpr int PIN_BUZZER = -1;
 
 #else
   #error "No board selected: build with -e s3_dev or -e c3_xiao"
