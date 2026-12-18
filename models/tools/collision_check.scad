@@ -29,6 +29,7 @@ module solid(n) {
     else if (n == "oledback") translate([-pcb_w/2, pcb_cy - pcb_h/2, post_top + pcb_t]) cube([pcb_w, pcb_h, oled_back]);
     else if (n == "glass") translate([-glass_w/2, glass_cy - glass_ph/2, win_wall + glass_gap]) cube([glass_w, glass_ph, glass_h]);
     else if (n == "switches") for (bb = BUTTONS) translate([bb[0] - sw/2, yc + bb[1] - sw/2, sw_top]) cube([sw, sw, sw_h]);
+    else if (n == "caps" && cap_link) translate([0, yc, front_t + fl_t]) rotate([0, 180, 0]) caps();
     else if (n == "caps") for (i = [0 : 5]) translate([BUTTONS[i][0], yc + BUTTONS[i][1], front_t + fl_t]) rotate([0, 180, 0]) cap(i);
     else if (n == "legs") for (bb = BUTTONS) translate([bb[0] - sw/2, yc + bb[1] - sw/2, deck_z0 + deck_t]) cube([sw, sw, leg_clear]);
 }

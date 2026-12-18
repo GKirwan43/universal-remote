@@ -23,7 +23,7 @@
 // (OLED PCB: with oled_mount = "clip" it snaps in from behind; "screw" uses 4 M1.6 self-tapping screws.)
 //
 // part = "both" | "body" | "caps" | "deck" | "lid" | "test_cap" | "test_oled" | "test_top" | "test_top_lid"
-//        | "test_bottom" | "test_bottom_lid" | "assembly"
+//        | "test_bottom" | "test_bottom_lid" | "test_buttons" | "test_port" | "test_battery" | "assembly"
 
 part = "both";
 
@@ -57,15 +57,20 @@ cap_clr  = 0.2;   // clearance per side between head and hole (raise if caps sti
 cap_r    = 2.0;   // corner radius of the head
 fl_extra = 2.0;   // flange is this much wider than the head (1.0 overlap per side)
 fl_t     = 1.0;   // flange thickness
-proud    = 0.8;   // how far the cap head sticks out of the front face at rest
+proud    = 2.0;   // how far the cap head sticks out of the front face at rest (0.8 looked too thin)
 cap_gap  = 0.1;   // gap between the flange back face and the switch stem
 btn_px   = 13.0;  // button pitch, X
 btn_py   = 14.0;  // button pitch, Y
 sw       = 6.0;   // tactile switch body size
-sw_h     = 5.0;   // switch height, seat -> top of stem (4.3 mm switches save 0.7 mm depth)
+sw_h     = 8.0;   // switch height, seat -> top of stem (measured 8 mm; 5 mm switches save 3 mm depth)
 sw_leg_x = 6.5;   sw_leg_y = 4.5;   // leg spacing of a 6x6 THT switch
 leg_clear = 2.0;  // room behind the deck for trimmed legs + solder
 engrave  = 0.4;   // depth of the symbols on the cap tops
+// The 6 caps print as ONE piece, joined by a short straight bar across the gap between neighbouring flanges,
+// so none can turn in its hole. The bars are wide but thin, so they print as solid strips and still flex a little.
+cap_link   = true;   // false = 6 loose caps in a row (old layout)
+link_t     = 0.4;    // bar thickness (2 layers at 0.2). Thinner = softer
+link_w     = 3.0;    // bar width (along the gap)
 
 /* ---------------- Other components ---------------- */
 xiao_w = 17.8;  xiao_l = 21.0;  xiao_t = 4.5;   // XIAO ESP32-C3: PCB outline (without the USB-C overhang), total height (check)
@@ -80,17 +85,25 @@ usb_clr  = 0.25;                                // clearance around the shell in
 // the far end (battery wires out).
 cradle_h  = 5.0;   // height of the board above the front wall = room for the battery wires, and the latches' spring length
 snap_gap  = 0.15;  // play around the PCB
+xiao_l_clr = 0.5;  // extra length at the latch end (the real board was a tight fit at 21.0)
 wire_w    = 7.0;   // open gap in the middle of the far end, for the battery wires
 latch_w   = 3.3;   // width of each latch (one on each side of the wire gap)
 latch_t   = 1.0;   // latch thickness (thinner = softer)
-latch_over = 0.5;  // how far the latch reaches over the PCB's far edge
+latch_over = 0.4;  // how far the latch reaches over the PCB's far edge (less = less bending while it snaps in)
+latch_root = 1.0;  // the arm starts this far down in a pocket in the front wall: a longer arm bends more gently
 // LiPo 702540, 700 mAh: 7.0 thick x 25 x 40 mm. Lies SIDEWAYS behind the OLED (40 mm along X).
 bat_t  = 7.0;   bat_w  = 40.0;  bat_l  = 25.0;  // bat_w = along X (its length), bat_l = along Y (its width)
 bat_xy = 0.6;                                   // clearance above / below the battery (Y)
 bat_end = 1.0;                                  // room at each end (X) for the leads to bend down
 bat_z  = 0.3;                                   // clearance behind the battery (pouch cells vary +-0.2)
 oled_back = 1.5;  // room behind the OLED PCB for its back-side parts + flat-soldered wires
-bat_gap   = 0.25; // gap between the OLED clip teeth / OLED back parts and the battery face
+bat_gap   = 1.2;  // air gap between the OLED clip tops / OLED back parts and the battery face: the battery rests
+                  // on ledges at its two ends (beyond the OLED), so it never presses on the screen
+bat_pad_w  = 2.7; // how far each ledge reaches in under the battery end (X)
+bat_pad_l  = 4.0; // ledge length along the battery end (Y); 2 per end, near the corners (wires pass between)
+bat_stop_t = 0.8; // end stop on the outside of each ledge: keeps the battery from sliding sideways
+bat_stop_h = 2.5; // how far the stop rises above the ledge (up the battery's end)
+bat_side   = 0.4; // play between the battery end and each stop
 wire_gap  = 2.0;  // channel between the deck's top edge and the battery for wires
 side_wire = 3.0;  // open channel down each side, between the deck's edge and the side wall, for the display + battery
                   // wires (raise for thicker wire: the case gets 2 mm wider per 1 mm)
@@ -129,7 +142,7 @@ cav_w = max(pcb_w + 2*fit, bat_w + 2*bat_end, 2*btn_px + fl_w + 1.0, deck_w + 2*
 // The XIAO's PCB end reaches into the bottom wall (so the USB-C shell ends flush with the outside face).
 usb_in = max(0, wall - usb_over);              // how far the PCB end sits inside the bottom wall
 // top -> bottom: OLED, gap, buttons, deck margin, XIAO (USB at the bottom wall). The battery is behind the OLED.
-cav_h = fit + pcb_h + cluster_gap + (2*btn_py + fl_w) + deck_mb + xiao_gap + max(1, xiao_l + 0.2 - usb_in);
+cav_h = fit + pcb_h + cluster_gap + (2*btn_py + fl_w) + deck_mb + xiao_gap + max(1, xiao_l + xiao_l_clr + 0.2 - usb_in);
 out_w = cav_w + 2*wall;   out_h = cav_h + 2*wall;
 
 // OLED sits at the top
@@ -175,6 +188,7 @@ deck_stop_d = 3.0;
 // depth stack: battery behind the OLED decides the depth
 bat_front = max(oled_mount == "clip" ? clip_ztop : 0, post_top + pcb_t + oled_back) + bat_gap;   // z of the battery's front face
 body_d  = max(bat_front + bat_t + bat_z, deck_z0 + deck_t + leg_clear + 1.0);   // z of the lid's inner face
+bat_rib_h = body_d - (bat_front + bat_t + bat_z);                   // free space behind the battery, filled by ribs on the lid
 lipface = body_d - lip_h;                                        // z where the lid posts end (lid lip pads sit here)
 lid_px  = cav_w/2 - 2.5;
 lid_py  = cav_h/2 - 2.0;
@@ -182,13 +196,14 @@ LID_POSTS = [[-lid_px, lid_py], [lid_px, lid_py],
              [-lid_px, -lid_py], [lid_px, -lid_py]];
 // XIAO sits at the bottom (USB toward the bottom wall), below the deck
 xiao_bot_y = -cav_h/2 - usb_in;                                  // PCB end edge (USB end)
-xiao_top_y = xiao_bot_y + xiao_l;                                // PCB far edge (end wall sits 0.2 beyond it)
+xiao_top_y = xiao_bot_y + xiao_l + xiao_l_clr;                   // slot's far edge (end wall sits 0.2 beyond it)
 // heights above the front wall's inner face (z = front_t + H)
 xiao_H1   = cradle_h + xiao_pcb;                                 // PCB top face = USB shell bottom
 usb_H     = xiao_H1 + usb_rh/2;                                  // USB shell centre line
 usb_ow    = usb_rw + 2*usb_clr;  usb_oh = usb_rh + 2*usb_clr;    // hole in the bottom wall
-echo(str("XIAO latch: bends ", latch_over, " mm over ", xiao_H1, " mm, strain ~",
-         100*1.5*latch_t*latch_over/(xiao_H1*xiao_H1), " % (want < 2.5 for PETG)"));
+latch_L   = xiao_H1 + latch_root;                                // free length of the latch arm
+echo(str("XIAO latch: bends ", latch_over, " mm over ", latch_L, " mm, strain ~",
+         100*1.5*latch_t*latch_over/(latch_L*latch_L), " % (want < 1.5 for PLA, < 2.5 for PETG)"));
 // battery lies sideways behind the OLED, above the deck's top edge
 bat_y0 = deck_y1 + wire_gap;                                     // battery bottom edge
 bat_y1 = bat_y0 + bat_l;                                         // battery top edge
@@ -198,6 +213,7 @@ $fn = 40;
 echo(str("Case outside: ", out_w, " x ", out_h, " x ", body_d + lid_t, " mm (W x H x D)"));
 echo(str("Side wire channels: ", (cav_w - deck_w)/2, " mm beside the deck, ", cav_w/2 - deck_px - ipost_d/2,
          " mm beside the deck posts, ", (cav_w - bat_w)/2, " mm at each battery end"));
+echo(str("Battery ribs on the lid: ", bat_rib_h, " mm tall (0 = none needed)"));
 echo(str("Window: ", win_w, " x ", win_h, " mm, centre Y = ", win_cy - 0));
 echo(str("Switch stem tip at z=", sw_top, " (", cap_gap, " mm behind the cap flange); deck front at z=", deck_z0));
 echo(str("Cap: head ", cap_w, " mm in a ", cap_w + 2*cap_clr, " mm hole, flange ", fl_w, " mm, total height ", fl_t + head_h, " mm"));
@@ -288,8 +304,30 @@ module cap(kind = 0) {
     }
 }
 
+// Pairs of BUTTONS indices joined by a link: centre to Up/Down/Left/Right, Back to Up and to its neighbour below.
+CAP_LINKS = [[4, 0], [4, 1], [4, 2], [4, 3], [5, 0], [5, 2]];
+// Print frame of the linked caps: the caps are turned over (180 deg about Y) to go in, so case X becomes -X here.
+function cap_print_xy(i) = [-BUTTONS[i][0], BUTTONS[i][1]];
+
+// One straight bar between two neighbouring flanges (a, b = print-frame centres, in a row or a column),
+// reaching 0.6 mm into each flange.
+module cap_link_between(a, b) {
+    horiz = abs(b[0] - a[0]) > abs(b[1] - a[1]);
+    lo = horiz ? (a[0] < b[0] ? a : b) : (a[1] < b[1] ? a : b);
+    hi = horiz ? (a[0] < b[0] ? b : a) : (a[1] < b[1] ? b : a);
+    g0 = (horiz ? lo[0] : lo[1]) + fl_w/2 - 0.6;
+    g1 = (horiz ? hi[0] : hi[1]) - fl_w/2 + 0.6;
+    c  = horiz ? lo[1] : lo[0];
+    if (horiz) translate([g0, c - link_w/2, 0]) cube([g1 - g0, link_w, link_t]);
+    else       translate([c - link_w/2, g0, 0]) cube([link_w, g1 - g0, link_t]);
+}
+
 module caps() {
-    for (i = [0 : 5]) translate([(i - 2.5) * (fl_w + 3), 0, 0]) cap(i);
+    if (cap_link) {
+        for (i = [0 : 5]) translate(cap_print_xy(i)) cap(i);
+        for (l = CAP_LINKS) cap_link_between(cap_print_xy(l[0]), cap_print_xy(l[1]));
+    } else
+        for (i = [0 : 5]) translate([(i - 2.5) * (fl_w + 3), 0, 0]) cap(i);
 }
 
 // One spring bar on the +X side (x absolute, y relative to the PCB centre). Mirrored for the other side.
@@ -311,6 +349,15 @@ module oled_clips() {
     at_oled_holes() translate([0, 0, post_top - 0.01]) cylinder(d1 = pin_d, d2 = pin_d - 0.5, h = pin_h + 0.01);
 }
 
+// Battery holder: 4 ledges standing on the front wall under the battery's ends (outside the OLED), each with
+// a short end stop. The battery rests on the ledges bat_gap clear of the OLED; the lid ribs hold it there.
+module battery_holder() {
+    for (sx = [-1, 1], y = [bat_y0 + 1.0, bat_y1 - 1.0 - bat_pad_l]) scale([sx, 1, 1]) translate([0, y, front_t - 0.01]) {
+        translate([bat_w/2 - bat_pad_w, 0, 0]) cube([bat_pad_w + bat_side + 0.01, bat_pad_l, bat_front - front_t + 0.01]);
+        translate([bat_w/2 + bat_side, 0, 0]) cube([bat_stop_t, bat_pad_l, bat_front + bat_stop_h - front_t + 0.01]);
+    }
+}
+
 module body() {
     difference() {
         union() {
@@ -326,6 +373,7 @@ module body() {
             // deck posts
             for (p = DECK_POSTS) translate([p[0], p[1], front_t - 0.01]) cylinder(d = ipost_d, h = deck_z0 - front_t + 0.01);
             translate([0, 0, front_t - 0.01]) xiao_holder();
+            battery_holder();
             // lid posts (tall, fused to the nearest wall)
             for (p = LID_POSTS) hull() {
                 translate([p[0], p[1], front_t - 0.01]) cylinder(d = ipost_d, h = lipface - front_t + 0.01);
@@ -343,6 +391,13 @@ module body() {
         for (p = LID_POSTS) translate([p[0], p[1], lipface - lid_pocket_d]) cylinder(d = insert_hole_d, h = lid_pocket_d + 0.01);
         // 6 cap holes
         for (b = BUTTONS) translate([b[0], yc + b[1], 0]) cap_hole();
+        // pockets in the front wall around the XIAO latch arms, so the arms start lower (longer = less strain)
+        for (s = [-1, 1]) scale([s, 1, 1])
+            translate([wire_w/2 - 0.3, xiao_top_y + snap_gap - 0.3, front_t - latch_root])
+                difference() {
+                    cube([latch_w + 0.6, latch_t + 0.6, latch_root + 0.01]);
+                    translate([0.3, 0.3, -0.01]) cube([latch_w, latch_t, latch_root + 0.03]);
+                }
         // closed USB-C hole in the BOTTOM wall. 2D profile: x, and z (case z).
         xz_prism(-out_h/2 - 0.01, -cav_h/2 + 0.01) translate([0, front_t + usb_H]) stadium(usb_ow, usb_oh);
         // pocket on the inside of the bottom wall for the PCB's end (a little taller than the PCB, so it can tilt in)
@@ -395,6 +450,10 @@ module lid_flat() {
                 }
                 // deck stop: backs up the Back-button corner of the deck (0.1 mm short of touching)
                 translate([deck_stop[0], deck_stop[1], 0]) cylinder(d = deck_stop_d, h = body_d - (deck_z0 + deck_t) - 0.1 + 0.01);
+                // battery ribs: when the switches make the case deeper than the battery needs, these fill the gap
+                // so the battery can't rattle (bat_z clearance kept)
+                if (bat_rib_h > 0.3) for (f = [0.2, 0.5, 0.8])
+                    translate([-(bat_w - 4)/2, bat_y0 + f*bat_l - 0.6, 0]) cube([bat_w - 4, 1.2, bat_rib_h + 0.01]);
             }
         }
         for (p = LID_POSTS) translate([p[0], p[1], -0.01]) {
@@ -423,9 +482,8 @@ module xiao_holder() {
         // latch: arm, tooth with a lead-in ramp, small root fillet
         yz_prism(wire_w/2, wire_w/2 + latch_w) {
             ya = yt + snap_gap;
-            polygon([[ya, 0], [ya + latch_t, 0], [ya + latch_t, xiao_H1 + 1.7], [ya + latch_t - 0.4, xiao_H1 + 1.7],
+            polygon([[ya, -latch_root], [ya + latch_t, -latch_root], [ya + latch_t, xiao_H1 + 1.7], [ya + latch_t - 0.4, xiao_H1 + 1.7],
                      [yt - latch_over, xiao_H1 + 0.5], [yt - latch_over, xiao_H1 + 0.1], [ya, xiao_H1 + 0.1]]);
-            polygon([[ya - 0.6, 0], [ya + 0.01, 0], [ya + 0.01, 0.6]]);
         }
     }
 }
@@ -464,6 +522,18 @@ module test_top_lid() {
     }
 }
 
+// Battery holder test: a low slice of the body across the screen + battery band (OLED window, clips, the 4
+// battery ledges and their end stops). Snap the OLED in, lay the battery on the ledges and check that it sits
+// flat, clears the OLED by the air gap (bat_gap) and can't slide sideways. Quick to print: no lid, low walls.
+bat_test_y0 = bat_y0 - 1.5;
+bat_test_y1 = pcb_cy + rec_h/2 + 1.5;
+module test_battery() {
+    intersection() {
+        body();
+        translate([-out_w, bat_test_y0, -1]) cube([2*out_w, bat_test_y1 - bat_test_y0, bat_front + bat_stop_h + 2.0]);
+    }
+}
+
 // Bottom section of the case: the XIAO snap-in holder, USB-C hole and the 2 bottom lid posts.
 // Print test_bottom (front face down), click the XIAO in and plug a cable in. test_bottom_lid is optional.
 // The top edge is open (cut just below the Down button's cap hole).
@@ -478,6 +548,31 @@ module test_bottom_lid() {
     intersection() {
         lid();
         translate([-out_w, -out_h, -1]) cube([2*out_w, test_by1 + out_h, lid_t + body_d + 2]);
+    }
+}
+
+// Button section: the front plate under the D-pad + Back with all 6 cap holes and the 3 deck posts
+// (heat-set inserts), no side walls. Print it with the caps, the switch deck and 3 inserts + screws
+// to check the cap fit, the switch press and the screw points without printing the whole case.
+// The lid's stop for the deck's Back corner is not included.
+module test_buttons() {
+    intersection() {
+        body();
+        translate([-(cav_w/2 - 0.1), deck_y0 - 0.5, -1]) cube([cav_w - 0.2, deck_h + 2.0, body_d + 2]);   // 0.1 in from the side walls, clear of the XIAO latches
+    }
+}
+
+// Bottom port: the XIAO snap-in holder, the front plate under it and only the piece of the bottom wall
+// around the USB-C hole (no side walls, no lid posts). Click the XIAO in and plug a cable in.
+port_hw = xiao_w/2 + 2.5;                                        // half width of the port test
+port_zt = front_t + usb_H + usb_oh/2 + 1.5;                      // top of the port test (1.5 mm above the USB-C hole)
+module test_port() {
+    intersection() {
+        body();
+        union() {
+            translate([-port_hw, -cav_h/2, -1]) cube([2*port_hw, xiao_top_y + 2.0 + cav_h/2, port_zt + 1]);
+            translate([-port_hw, -out_h/2 - 1, -1]) cube([2*port_hw, out_h/2 - cav_h/2 + 1.01, port_zt + 1]);
+        }
     }
 }
 
@@ -497,7 +592,9 @@ module assembly() {
     // switches
     for (b = BUTTONS) if (b[0] <= 0) ghost("red", 0.9) translate([b[0] - sw/2, yc + b[1] - sw/2, sw_top]) cube([sw, sw, sw_h]);
     // caps (rotate 180 deg about Y: flange back toward +z, finger face at z = -proud)
-    for (i = [0 : 5]) if (BUTTONS[i][0] <= 0)
+    if (cap_link)
+        ghost("white", 1) difference() { translate([0, yc, front_t + fl_t]) rotate([0, 180, 0]) caps(); translate([0.01, -200, -1]) cube([200, 400, 100]); }
+    else for (i = [0 : 5]) if (BUTTONS[i][0] <= 0)
         ghost("white", 1) translate([BUTTONS[i][0], yc + BUTTONS[i][1], front_t + fl_t]) rotate([0, 180, 0]) cap(i);
     // XIAO + battery
     ghost("purple", 0.9) translate([-xiao_w/2, xiao_bot_y, front_t + cradle_h]) cube([xiao_w/2, xiao_l, xiao_pcb]);
@@ -515,6 +612,9 @@ else if (part == "test_top") test_top();
 else if (part == "test_top_lid") test_top_lid();
 else if (part == "test_bottom") test_bottom();
 else if (part == "test_bottom_lid") test_bottom_lid();
+else if (part == "test_buttons") test_buttons();
+else if (part == "test_port") test_port();
+else if (part == "test_battery") test_battery();
 else if (part == "assembly") assembly();
 else if (part == "none") {}
 else {
