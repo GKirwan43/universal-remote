@@ -4,7 +4,8 @@
 // address redirects to it, so phones pop it up as a sign-in page), and at the device's own IP
 // on the home network.
 //
-// First visit: create the account. After that: log in, then change settings (Wi-Fi for now).
+// First visit: create the account. After that: log in, then change settings (Wi-Fi, Home
+// Assistant, Spotify, the password) or factory-reset the remote.
 
 void portalBegin();
 void portalUpdate();   // call every loop

@@ -44,6 +44,8 @@ static String jsonStr(const String &s)
   return o + "\"";
 }
 
+static const char *jsonBool(bool b) { return b ? "true" : "false"; }
+
 static void sendJson(int code, const String &body)
 {
   server.sendHeader("Cache-Control", "no-store");
@@ -94,9 +96,9 @@ static String wifiJson()
 static void handleState()
 {
   const bool in = loggedIn();
-  String j = "{\"hasAccount\":" + String(authHasAccount() ? "true" : "false") +
-             ",\"loggedIn\":" + (in ? "true" : "false") +
-             ",\"setupDone\":" + (storeSetupDone() ? "true" : "false");
+  String j = String("{\"hasAccount\":") + jsonBool(authHasAccount()) +
+             ",\"loggedIn\":" + jsonBool(in) +
+             ",\"setupDone\":" + jsonBool(storeSetupDone());
   if (in)
   {
     String haUrl, haToken, spClient, spRefresh, spUser;
@@ -104,8 +106,8 @@ static void handleState()
     const bool spSet = storeGetSpotify(spClient, spRefresh, spUser);
     j += ",\"wifi\":" + wifiJson() +
          ",\"tryError\":" + jsonStr(wifiTryState() == WifiTry::Failed ? wifiTryError() : "") +
-         ",\"ha\":{\"set\":" + (haSet ? "true" : "false") + ",\"url\":" + jsonStr(haUrl) + "}" +
-         ",\"spotify\":{\"set\":" + (spSet ? "true" : "false") + ",\"user\":" + jsonStr(spUser) +
+         ",\"ha\":{\"set\":" + jsonBool(haSet) + ",\"url\":" + jsonStr(haUrl) + "}" +
+         ",\"spotify\":{\"set\":" + jsonBool(spSet) + ",\"user\":" + jsonStr(spUser) +
          ",\"redirect\":" + jsonStr(SPOTIFY_REDIRECT_URI) + "}" +
          ",\"update\":{\"installed\":" + jsonStr(FW_VERSION) +
          ",\"latest\":" + jsonStr(LATEST_VERSION_PLACEHOLDER) + "}";
@@ -176,7 +178,7 @@ static String scanJson(int n)
     const int i = order[k];
     if (k)
       j += ',';
-    j += "{\"ssid\":" + jsonStr(WiFi.SSID(i)) + ",\"secure\":" + (WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? "false" : "true") + "}";
+    j += "{\"ssid\":" + jsonStr(WiFi.SSID(i)) + ",\"secure\":" + jsonBool(WiFi.encryptionType(i) != WIFI_AUTH_OPEN) + "}";
   }
   return j + "]";
 }
@@ -196,7 +198,7 @@ static void handleScan()
     lastScan = scanJson(n);
     wifiScanClear();
   }
-  sendJson(200, String("{\"scanning\":") + (n == WIFI_SCAN_RUNNING ? "true" : "false") +
+  sendJson(200, String("{\"scanning\":") + jsonBool(n == WIFI_SCAN_RUNNING) +
                     ",\"networks\":" + lastScan + "}");
 }
 

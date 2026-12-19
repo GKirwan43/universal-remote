@@ -61,4 +61,9 @@ void loop()
     uiRender();
     lastFrame = millis();
   }
+
+  // Without a pause the loop spins flat out even when idle, starving the network worker tasks
+  // and FreeRTOS's idle task (which is where the CPU saves power). 1 ms is far below anything
+  // the buttons, sound or frame timing can notice.
+  delay(1);
 }

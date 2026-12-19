@@ -1,6 +1,6 @@
 #pragma once
 #include "ui/page.h"
 
-// Settings > Wi-Fi: the current network and the address of the settings website, or how to
-// reach the setup network when the home network is down.
+// Settings > Wi-Fi: the network's name, the remote's IP and MAC, and a Connect / Disconnect
+// button (Centre).
 extern const Page wifiPage;
