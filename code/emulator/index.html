@@ -816,6 +816,71 @@ function messageDraw(text) {
   }
 }
 
+// ---- marquee (ui/widgets/marquee): one line in a box; text too long for it scrolls.
+// Bounce: to its end and back. Loop: round and round. LoopPause: round, resting at the start each lap.
+const MarqueeMode = { Bounce: "bounce", Loop: "loop", LoopPause: "loopPause" };
+const MQ_PAUSE_MS = 1500, MQ_STEP_MS = 50, MQ_GAP_CHARS = 4;
+const mqLine = new Gfx(SCREEN_W + FONT_W, FONT_H);
+const makeMarquee = (mode = MarqueeMode.Bounce) => ({ mode, text: "", since: 0 });
+const marqueeReset = m => { m.text = ""; };
+
+const mqResting = (left, off) => ({ off, nextMs: left });
+const mqMoving = t => ({ off: idiv(t, MQ_STEP_MS), nextMs: MQ_STEP_MS - t % MQ_STEP_MS });
+
+// Scroll offset `t` ms after the text was first shown, and ms until it next moves.
+function mqOffsetAt(mode, t, overflow, lapPx) {
+  const lapMs = lapPx * MQ_STEP_MS;
+  if (mode === MarqueeMode.Loop) {
+    if (t < MQ_PAUSE_MS) return mqResting(MQ_PAUSE_MS - t, 0);   // only before the first lap
+    return mqMoving((t - MQ_PAUSE_MS) % lapMs);
+  }
+  if (mode === MarqueeMode.LoopPause) {
+    t %= MQ_PAUSE_MS + lapMs;
+    if (t < MQ_PAUSE_MS) return mqResting(MQ_PAUSE_MS - t, 0);   // before every lap
+    return mqMoving(t - MQ_PAUSE_MS);
+  }
+  const travelMs = overflow * MQ_STEP_MS;                        // Bounce
+  t %= 2 * (MQ_PAUSE_MS + travelMs);
+  if (t < MQ_PAUSE_MS) return mqResting(MQ_PAUSE_MS - t, 0);
+  t -= MQ_PAUSE_MS;
+  if (t < travelMs) return mqMoving(t);
+  t -= travelMs;
+  if (t < MQ_PAUSE_MS) return mqResting(MQ_PAUSE_MS - t, overflow);
+  const back = mqMoving(t - MQ_PAUSE_MS);
+  return { off: overflow - back.off, nextMs: back.nextMs };
+}
+
+function marqueeDraw(g, m, text, x, y, w, centre = false, a = null) {
+  if (text !== m.text) { m.text = text; m.since = millis(); }
+  let shown = text, cx = 0, shift = 0;
+  const tw = textWidth(text);
+  if (tw <= w) cx = centre ? idiv(w - tw, 2) : 0;
+  else {
+    const source = m.mode !== MarqueeMode.Bounce ? text + " ".repeat(MQ_GAP_CHARS) + text : text;
+    const { off, nextMs } = mqOffsetAt(m.mode, millis() - m.since, tw - w, (text.length + MQ_GAP_CHARS) * FONT_W);
+    animRequestFrameIn(nextMs);
+    const first = idiv(off, FONT_W);
+    shown = source.substring(first, first + idiv(w, FONT_W) + 2);
+    shift = off % FONT_W;
+  }
+  const c = mqLine;
+  c.fillScreen(0);
+  c.setTextColor(1);
+  c.setCursor(cx, 0);
+  c.print(shown);
+  if (a && a.active()) animRequestFrame();
+  const dx = a ? a.dx() : 0, dy = a ? a.dy() : 0;
+  for (let j = 0; j < FONT_H; j++) {
+    const py = y + dy + j;
+    if (py < BODY_Y || py >= SCREEN_H) continue;
+    for (let i = 0; i < w; i++) {
+      const px = x + dx + i;
+      if (px < x || px >= x + w || px < 0 || px >= SCREEN_W) continue;
+      if (c.getPixel(i + shift, j)) g.drawPixel(px, py, 1);
+    }
+  }
+}
+
 // ---- loader
 const L_TILES = 5, L_TILE_W = 12, L_TILE_H = 14, L_PITCH = 16, L_LABEL_Y = SCREEN_H - FONT_H - 3;
 const L_CYCLE = 1024, L_STAGGER = 51, L_PERIOD_MS = 3632;
@@ -983,6 +1048,7 @@ const { spotifyPage, nowPlayingPage } = (() => {
   const SLIDE_PX = 18, SLIDE_MS = 160, ARROW_GAP = 15, ARROW_POP = 307;
   const textAnim = new Anim(), iconAnim = new Anim(), leftArrow = new Anim(), rightArrow = new Anim();
   let skipDir = 1;
+  const stripText = makeMarquee(), trackText = makeMarquee(), artistText = makeMarquee();   // names too long scroll
 
   // ---- shared
   const elapsedMs = () => Math.min(player.progressMs + (player.playing ? millis() - playerAt : 0), player.durationMs);
@@ -1106,7 +1172,8 @@ const { spotifyPage, nowPlayingPage } = (() => {
     d.setCursor(STRIP_TEXT_X, STRIP_Y + 2);
     if (player.active) {
       drawIcon(d, player.playing ? ICON_SM_PLAY : ICON_SM_PAUSE, 2, STRIP_Y + 2);
-      d.print(fitText(`${player.track} - ${player.artist}`, STRIP_ARROW_X - 4 - STRIP_TEXT_X));
+      marqueeDraw(d, stripText, `${player.track} - ${player.artist}`, STRIP_TEXT_X, STRIP_Y + 2,
+                  STRIP_ARROW_X - 4 - STRIP_TEXT_X);
     }
     else d.print("Nothing playing");
     drawListArrow(d, STRIP_ARROW_X, STRIP_Y + idiv(STRIP_H - ARROW_H, 2));   // Right opens Now Playing
@@ -1143,6 +1210,7 @@ const { spotifyPage, nowPlayingPage } = (() => {
       loaded = false;
       playlists = [];
       resetList();
+      marqueeReset(stripText);
       load();
     },
   };
@@ -1153,7 +1221,6 @@ const { spotifyPage, nowPlayingPage } = (() => {
   const LEFT_X = ICON_X - ARROW_GAP - 7, RIGHT_X = ICON_X + BIG + ARROW_GAP;
   const TIME_Y = SCREEN_H - FONT_H;
   const clock = ms => { const s = idiv(ms, 1000); return `${idiv(s, 60)}:${String(s % 60).padStart(2, "0")}`; };
-  const centredText = (s, y) => drawTextAnim(display, s, idiv(SCREEN_W - s.length * FONT_W, 2), y, textAnim);
 
   const nowPlayingPage = {
     name: "Now Playing",
@@ -1163,8 +1230,8 @@ const { spotifyPage, nowPlayingPage } = (() => {
       if (!player.active) return messageDraw("Nothing playing. Pick a playlist.");
       const d = display, ms = elapsedMs();
       if (player.playing) animRequestFrameIn(1000 - ms % 1000 + 5);   // tick the clock
-      centredText(fitText(player.track, SCREEN_W), BODY_Y + 3);
-      centredText(fitText(player.artist, SCREEN_W), BODY_Y + 12);
+      marqueeDraw(d, trackText, player.track, 0, BODY_Y + 3, SCREEN_W, true, textAnim);
+      marqueeDraw(d, artistText, player.artist, 0, BODY_Y + 12, SCREEN_W, true, textAnim);
       drawIconAnim(d, player.playing ? ICON_PAUSE : ICON_PLAY, ICON_X, ICON_Y, iconAnim);
       drawIconAnim(d, ICON_CHEVRON_LEFT, LEFT_X, ARROW_Y, leftArrow);
       drawIconAnim(d, ICON_CHEVRON_RIGHT, RIGHT_X, ARROW_Y, rightArrow);
@@ -1195,7 +1262,11 @@ const { spotifyPage, nowPlayingPage } = (() => {
         iconAnim.bump();
       }
     },
-    onEnter() { lastPoll = millis() - POLL_MS; },    // read the player straight away
+    onEnter() {
+      lastPoll = millis() - POLL_MS;                  // read the player straight away
+      marqueeReset(trackText);
+      marqueeReset(artistText);
+    },
   };
 
   return { spotifyPage, nowPlayingPage };

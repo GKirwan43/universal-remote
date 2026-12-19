@@ -1,6 +1,7 @@
 #include "ui/pages/spotify_page.h"
 #include "ui/widgets/loader.h"
 #include "ui/widgets/message.h"
+#include "ui/widgets/marquee.h"
 #include "ui/layout.h"
 #include "ui/ui.h"
 #include "ui/anim/anim.h"
@@ -41,6 +42,7 @@ static constexpr int ARROW_GAP = 15;
 static constexpr int ARROW_POP = 307;
 static Anim textAnim, iconAnim, leftArrow, rightArrow;
 static int8_t skipDir = 1;             // direction of the last skip: new track slides in from it
+static Marquee stripText, trackText, artistText;   // names too long for the screen scroll
 
 // ============================ Shared ============================
 
@@ -268,7 +270,8 @@ static void drawBrowser()
   if (player.active)
   {
     drawIcon(d, player.playing ? ICON_SM_PLAY : ICON_SM_PAUSE, 2, STRIP_Y + 2);
-    d.print(fitText(player.track + " - " + player.artist, LIST_W - STRIP_TEXT_X - 2));
+    marqueeDraw(d, stripText, player.track + " - " + player.artist, STRIP_TEXT_X, STRIP_Y + 2,
+                LIST_W - STRIP_TEXT_X - 2);
   }
   else
     d.print("Nothing playing");
@@ -334,6 +337,7 @@ static void spotifyEnter()
   loaded = false;
   playlists.clear();
   resetList();
+  marqueeReset(stripText);
   load();
 }
 
@@ -354,11 +358,6 @@ static String clock(uint32_t ms)
   return buf;
 }
 
-static void centredText(const String &s, int y)
-{
-  drawTextAnim(display(), s.c_str(), (SCREEN_W - (int)s.length() * FONT_W) / 2, y, textAnim);
-}
-
 static void drawNowPlaying()
 {
   poll();
@@ -371,8 +370,8 @@ static void drawNowPlaying()
   const uint32_t ms = elapsedMs();
   if (player.playing)
     animRequestFrameIn(1000 - ms % 1000 + 5);   // tick the clock
-  centredText(fitText(player.track, SCREEN_W), BODY_Y + 3);
-  centredText(fitText(player.artist, SCREEN_W), BODY_Y + 12);
+  marqueeDraw(d, trackText, player.track, 0, BODY_Y + 3, SCREEN_W, true, &textAnim);
+  marqueeDraw(d, artistText, player.artist, 0, BODY_Y + 12, SCREEN_W, true, &textAnim);
   drawIconAnim(d, player.playing ? ICON_PAUSE : ICON_PLAY, ICON_X, ICON_Y, iconAnim);
   drawIconAnim(d, ICON_CHEVRON_LEFT, LEFT_X, ARROW_Y, leftArrow);
   drawIconAnim(d, ICON_CHEVRON_RIGHT, RIGHT_X, ARROW_Y, rightArrow);
@@ -426,6 +425,11 @@ static void nowPlayingButton(Button b)
   }
 }
 
-static void nowPlayingEnter() { lastPoll = millis() - POLL_MS; }   // read the player straight away
+static void nowPlayingEnter()
+{
+  lastPoll = millis() - POLL_MS;       // read the player straight away
+  marqueeReset(trackText);
+  marqueeReset(artistText);
+}
 
 const Page nowPlayingPage = {"Now Playing", drawNowPlaying, nowPlayingButton, nowPlayingEnter};
