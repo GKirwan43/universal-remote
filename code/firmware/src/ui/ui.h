@@ -13,3 +13,4 @@ const Page *uiPage();               // page currently on top
 void uiRender();                    // clear, draw header + current page, push to screen
 void uiHandle(Button b);            // BTN_BACK pops; everything else goes to the current page
 bool uiAnimating();                 // last render had something moving: call uiRender() again
+bool uiWakeDue();                   // a later redraw the last render asked for is due: call uiRender()

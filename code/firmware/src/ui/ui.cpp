@@ -69,3 +69,4 @@ void uiHandle(Button b)
 }
 
 bool uiAnimating() { return animFrameActive(); }
+bool uiWakeDue() { return animWakeDue(); }

@@ -42,3 +42,7 @@ void drawTextAnim(Adafruit_GFX &g, const char *text, int x, int y, const Anim &a
 void animFrameBegin();
 bool animFrameActive();
 void animRequestFrame();             // for widgets with their own tweens: ask for another redraw
+// One redraw after `ms` (a clock ticking, waiting on the network) without running at 30 fps.
+// Asked for again on each draw that still needs it; the earliest request wins.
+void animRequestFrameIn(uint32_t ms);
+bool animWakeDue();                  // a requested redraw time has come

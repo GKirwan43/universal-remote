@@ -1,2 +1,4 @@
 .pio/
 .vscode/
+# emulator server's saved settings: Home Assistant and Spotify tokens
+code/emulator/settings.json

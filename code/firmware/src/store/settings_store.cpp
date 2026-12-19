@@ -79,6 +79,38 @@ void storeSetHa(const String &url, const String &token)
   p.end();
 }
 
+bool storeGetSpotify(String &clientId, String &refreshToken, String &user)
+{
+  Preferences p;
+  if (!openRead(p))
+    return false;
+  clientId = p.getString("sp_client", "");
+  refreshToken = p.getString("sp_refresh", "");
+  user = p.getString("sp_user", "");
+  p.end();
+  return !clientId.isEmpty() && !refreshToken.isEmpty();
+}
+
+void storeSetSpotify(const String &clientId, const String &refreshToken, const String &user)
+{
+  Preferences p;
+  p.begin(NS, false);
+  p.putString("sp_client", clientId);
+  p.putString("sp_refresh", refreshToken);
+  p.putString("sp_user", user);
+  p.end();
+}
+
+void storeClearSpotify()
+{
+  Preferences p;
+  p.begin(NS, false);
+  p.remove("sp_client");
+  p.remove("sp_refresh");
+  p.remove("sp_user");
+  p.end();
+}
+
 static int8_t setupDone = -1;   // -1 = not read from flash yet
 
 bool storeSetupDone()

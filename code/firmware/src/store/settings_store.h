@@ -23,9 +23,16 @@ void storeSetWifi(const String &ssid, const String &pass);
 bool storeGetHa(String &url, String &token);         // false if not set up
 void storeSetHa(const String &url, const String &token);
 
+// ---- Spotify ----
+// The Client ID of the user's own Spotify app, the refresh token from signing in, and the
+// account's display name (to show which account is connected).
+bool storeGetSpotify(String &clientId, String &refreshToken, String &user);   // false if not connected
+void storeSetSpotify(const String &clientId, const String &refreshToken, const String &user);
+void storeClearSpotify();                            // disconnect (keeps nothing)
+
 // ---- First-time setup ----
 bool storeSetupDone();                               // set when the first Wi-Fi connects (cheap: cached)
 void storeSetSetupDone();
 
 // ---- Factory reset ----
-void storeEraseAll();                                // account, Wi-Fi, Home Assistant, setup flag
+void storeEraseAll();                                // account, Wi-Fi, Home Assistant, Spotify, setup flag

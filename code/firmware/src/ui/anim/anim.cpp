@@ -3,10 +3,25 @@
 #include "ui/layout.h"
 
 static bool frameActive = false;
+static bool wakeSet = false;
+static uint32_t wakeAt = 0;
 
-void animFrameBegin() { frameActive = false; }
+void animFrameBegin()
+{
+  frameActive = false;
+  wakeSet = false;
+}
 bool animFrameActive() { return frameActive; }
 void animRequestFrame() { frameActive = true; }
+
+void animRequestFrameIn(uint32_t ms)
+{
+  const uint32_t at = millis() + ms;
+  if (!wakeSet || (int32_t)(at - wakeAt) < 0)   // keep the earliest
+    wakeAt = at;
+  wakeSet = true;
+}
+bool animWakeDue() { return wakeSet && (int32_t)(millis() - wakeAt) >= 0; }
 
 // ---- presets ----
 

@@ -3,6 +3,7 @@
 #include "net/auth.h"
 #include "net/wifi_mgr.h"
 #include "net/ha_client.h"
+#include "net/spotify_client.h"
 #include "config/version.h"
 #include "store/settings_store.h"
 #include <WiFi.h>
@@ -98,11 +99,14 @@ static void handleState()
              ",\"setupDone\":" + (storeSetupDone() ? "true" : "false");
   if (in)
   {
-    String haUrl, haToken;
+    String haUrl, haToken, spClient, spRefresh, spUser;
     const bool haSet = storeGetHa(haUrl, haToken);
+    const bool spSet = storeGetSpotify(spClient, spRefresh, spUser);
     j += ",\"wifi\":" + wifiJson() +
          ",\"tryError\":" + jsonStr(wifiTryState() == WifiTry::Failed ? wifiTryError() : "") +
          ",\"ha\":{\"set\":" + (haSet ? "true" : "false") + ",\"url\":" + jsonStr(haUrl) + "}" +
+         ",\"spotify\":{\"set\":" + (spSet ? "true" : "false") + ",\"user\":" + jsonStr(spUser) +
+         ",\"redirect\":" + jsonStr(SPOTIFY_REDIRECT_URI) + "}" +
          ",\"update\":{\"installed\":" + jsonStr(FW_VERSION) +
          ",\"latest\":" + jsonStr(LATEST_VERSION_PLACEHOLDER) + "}";
   }
@@ -243,12 +247,74 @@ static void handleHaSet()
   if (!wifiConnected())
     return sendError(400, "The remote isn't connected to Wi-Fi.");
 
+  // Try the address as typed, then the usual fixes: https (a reverse proxy redirecting http to
+  // https, which the remote doesn't follow) and HA's default port when none is given. The first
+  // that works is saved; if none does, the error is the one for the address as typed.
+  const int hostStart = url.indexOf("://") + 3;
+  const bool bareHost = url.indexOf(':', hostStart) < 0 && url.indexOf('/', hostStart) < 0;   // no port, no path
+  String tries[3];
+  int n = 0;
+  tries[n++] = url;
+  if (url.startsWith("http://"))
+    tries[n++] = "https://" + url.substring(7);
+  if (bareHost)
+    tries[n++] = url + ":8123";
+
   String version, error;
-  if (!haTest(url, token, version, error))
+  bool ok = false;
+  for (int i = 0; i < n && !ok; i++)
+  {
+    String err;
+    ok = haTest(tries[i], token, version, err);
+    Serial.printf("HA test %s: %s\n", tries[i].c_str(), ok ? "ok" : err.c_str());
+    if (ok)
+      url = tries[i];
+    else if (i == 0)
+      error = err;
+  }
+  if (!ok)
     return sendError(400, error.c_str());
   storeSetHa(url, token);
   Serial.printf("Home Assistant %s saved (%s)\n", url.c_str(), version.c_str());
   sendJson(200, "{\"ok\":true,\"version\":" + jsonStr(version) + "}");
+}
+
+// Spotify sign-in, step 1: the Client ID of the user's Spotify app. Replies with the Spotify
+// page to open; signing in there ends on an error page whose address goes to step 2.
+static void handleSpotifyStart()
+{
+  if (!requireLogin())
+    return;
+  String id = server.arg("clientId");
+  id.trim();
+  bool hex = id.length() == 32;
+  for (char c : id)
+    hex = hex && isxdigit((uint8_t)c);
+  if (!hex)
+    return sendError(400, "A Client ID is 32 letters and numbers. Copy it from your Spotify app's settings.");
+  sendJson(200, "{\"ok\":true,\"url\":" + jsonStr(spotifyAuthStart(id)) + "}");
+}
+
+// Step 2: the address the browser ended up on (it holds the sign-in code).
+static void handleSpotifyFinish()
+{
+  if (!requireLogin())
+    return;
+  if (!wifiConnected())
+    return sendError(400, "The remote isn't connected to Wi-Fi.");
+  String user, error;
+  if (!spotifyAuthFinish(server.arg("url"), user, error))
+    return sendError(400, error.c_str());
+  sendJson(200, "{\"ok\":true,\"user\":" + jsonStr(user) + "}");
+}
+
+static void handleSpotifyForget()
+{
+  if (!requireLogin())
+    return;
+  spotifyForget();
+  Serial.println("Spotify disconnected");
+  sendJson(200, "{\"ok\":true}");
 }
 
 static void handlePassword()
@@ -300,6 +366,9 @@ void portalBegin()
   server.on("/api/wifi", HTTP_POST, handleWifiSet);
   server.on("/api/wifi", HTTP_GET, handleWifiStatus);
   server.on("/api/ha", HTTP_POST, handleHaSet);
+  server.on("/api/spotify/start", HTTP_POST, handleSpotifyStart);
+  server.on("/api/spotify/finish", HTTP_POST, handleSpotifyFinish);
+  server.on("/api/spotify/forget", HTTP_POST, handleSpotifyForget);
   server.on("/api/password", HTTP_POST, handlePassword);
   server.on("/api/reset", HTTP_POST, handleReset);
   server.onNotFound(handleNotFound);

@@ -17,6 +17,24 @@ static void drawLights(Adafruit_GFX &g, int x, int y, int)  // bulb
   g.drawFastVLine(x + 16, y + 14, 8, W); // filament
 }
 
+static void drawHomeAssistant(Adafruit_GFX &g, int x, int y, int)  // house with the HA node tree cut out
+{
+  // Solid pentagon house: roof from the peak straight into the walls (two triangles: a 2 px peak, symmetric).
+  g.fillTriangle(x + 16, y + 1, x + 2, y + 15, x + 30, y + 15, W);
+  g.fillTriangle(x + 15, y + 1, x + 2, y + 15, x + 29, y + 15, W);
+  g.fillRect(x + 2, y + 15, 29, 17, W);
+  // The tree in black: a trunk up the middle with a node on top and a branch to each side.
+  g.fillRect(x + 15, y + 9, 2, 23, K);
+  g.fillCircle(x + 16, y + 8, 2, K);
+  g.fillCircle(x + 9, y + 17, 2, K);
+  g.fillCircle(x + 23, y + 13, 2, K);
+  for (int d = 0; d < 2; d++)
+  {
+    g.drawLine(x + 9 + d, y + 17, x + 15 + d, y + 23, K);
+    g.drawLine(x + 23 - d, y + 13, x + 16 - d, y + 20, K);
+  }
+}
+
 static void drawScenes(Adafruit_GFX &g, int x, int y, int)  // four-point sparkle
 {
   g.fillTriangle(x + 16, y + 1,  x + 21, y + 16, x + 11, y + 16, W);
@@ -94,7 +112,18 @@ static void drawPower(Adafruit_GFX &g, int x, int y, int)  // power symbol
   g.fillRect(x + 15, y + 1, 3, 15, W);
 }
 
+static void drawMusic(Adafruit_GFX &g, int x, int y, int)  // two eighth notes joined by a beam
+{
+  g.fillCircle(x + 9, y + 25, 5, W);
+  g.fillRect(x + 13, y + 5, 2, 20, W);
+  g.fillCircle(x + 24, y + 21, 5, W);
+  g.fillRect(x + 28, y + 2, 2, 19, W);
+  for (int d = 0; d < 5; d++)
+    g.drawLine(x + 13, y + 5 + d, x + 29, y + 2 + d, W);
+}
+
 const Icon ICON_LIGHTS   = makeIcon(32, 32, drawLights);
+const Icon ICON_HOME_ASSISTANT = makeIcon(32, 32, drawHomeAssistant);
 const Icon ICON_SCENES   = makeIcon(32, 32, drawScenes);
 const Icon ICON_MEDIA    = makeIcon(32, 32, drawMedia);
 const Icon ICON_CLIMATE  = makeIcon(32, 32, drawClimate);
@@ -104,6 +133,34 @@ const Icon ICON_LOCKS    = makeIcon(32, 32, drawLocks);
 const Icon ICON_FANS     = makeIcon(32, 32, drawFans);
 const Icon ICON_CAMERAS  = makeIcon(32, 32, drawCameras);
 const Icon ICON_POWER    = makeIcon(32, 32, drawPower);
+const Icon ICON_MUSIC    = makeIcon(32, 32, drawMusic);
+
+// ============================ Playback ============================
+
+static void drawSmPlay(Adafruit_GFX &g, int x, int y, int) { g.fillTriangle(x, y, x, y + 6, x + 3, y + 3, W); }
+
+static void drawSmPause(Adafruit_GFX &g, int x, int y, int)
+{
+  g.fillRect(x, y, 2, 7, W);
+  g.fillRect(x + 3, y, 2, 7, W);
+}
+
+static void drawPlay(Adafruit_GFX &g, int x, int y, int)   // two triangles: a 2 px tip, symmetric
+{
+  g.fillTriangle(x + 2, y, x + 2, y + 13, x + 12, y + 6, W);
+  g.fillTriangle(x + 2, y, x + 2, y + 13, x + 12, y + 7, W);
+}
+
+static void drawPause(Adafruit_GFX &g, int x, int y, int)
+{
+  g.fillRect(x + 2, y, 4, 14, W);
+  g.fillRect(x + 8, y, 4, 14, W);
+}
+
+const Icon ICON_SM_PLAY  = makeIcon(4, 7, drawSmPlay);
+const Icon ICON_SM_PAUSE = makeIcon(5, 7, drawSmPause);
+const Icon ICON_PLAY     = makeIcon(14, 14, drawPlay);
+const Icon ICON_PAUSE    = makeIcon(14, 14, drawPause);
 
 // ============================ Arrows ============================
 

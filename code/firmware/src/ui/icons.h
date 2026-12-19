@@ -39,6 +39,7 @@ void drawIcon(Adafruit_GFX &g, const Icon &icon, int x, int y, int value = 0);
 
 // ---- Menu (32 x 32) ----
 extern const Icon ICON_LIGHTS;
+extern const Icon ICON_HOME_ASSISTANT;
 extern const Icon ICON_SCENES;
 extern const Icon ICON_MEDIA;
 extern const Icon ICON_CLIMATE;
@@ -48,6 +49,13 @@ extern const Icon ICON_LOCKS;
 extern const Icon ICON_FANS;
 extern const Icon ICON_CAMERAS;
 extern const Icon ICON_POWER;
+extern const Icon ICON_MUSIC;               // two beamed notes (Spotify)
+
+// ---- Playback ----
+extern const Icon ICON_SM_PLAY;             // 4 x 7, same ink height as the font
+extern const Icon ICON_SM_PAUSE;            // 5 x 7
+extern const Icon ICON_PLAY;                // 14 x 14
+extern const Icon ICON_PAUSE;               // 14 x 14
 
 // ---- Arrows (7 x 11) ----
 extern const Icon ICON_CHEVRON_LEFT;

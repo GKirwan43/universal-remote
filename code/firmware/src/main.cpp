@@ -53,6 +53,8 @@ void loop()
   // Idle = no redraws (saves power); animating = steady frame rate.
   if (uiAnimating() && millis() - lastFrame >= FRAME_MS)
     dirty = true;
+  if (uiWakeDue())        // a page asked to be redrawn later (a clock, a network poll)
+    dirty = true;
 
   if (dirty)
   {

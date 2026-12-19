@@ -74,6 +74,11 @@ background:var(--card);border:1px solid var(--line);border-radius:99px;color:var
 .summary{display:flex;justify-content:space-between;gap:10px;text-align:left;margin-top:10px}
 .summary .val{color:var(--muted)}
 #wifiHead.big{font-size:20px}
+.steps{text-align:left;color:var(--muted);font-size:14px;margin:12px 0 0;padding-left:20px}
+.steps li{margin:6px 0}
+.steps a{color:var(--accent)}
+code{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--text);
+font-size:13px;word-break:break-all;user-select:all}
 </style>
 </head>
 <body>
@@ -123,6 +128,7 @@ background:var(--card);border:1px solid var(--line);border-radius:99px;color:var
       <div class="list">
         <button class="row" data-go="wifi"><span class="grow">Wi-Fi</span><span id="wifiVal" class="val"></span><span class="chev">›</span></button>
         <button class="row" data-go="ha"><span class="grow">Home Assistant</span><span id="haVal" class="val"></span><span class="chev">›</span></button>
+        <button class="row" data-go="spotify"><span class="grow">Spotify</span><span id="spVal" class="val"></span><span class="chev">›</span></button>
       </div>
       <div class="section">Account</div>
       <div class="list">
@@ -170,6 +176,35 @@ background:var(--card);border:1px solid var(--line);border-radius:99px;color:var
       </form>
     </div>
 
+    <div id="spCard" class="card hidden">
+      <h1>Spotify</h1>
+      <div id="spLinked" class="hidden">
+        <div class="summary"><span>Account</span><span id="spUser" class="val"></span></div>
+        <div id="spLinkedMsg" class="msg above"></div>
+        <button id="spForget" class="btn" type="button">Disconnect</button>
+      </div>
+      <div id="spSetup">
+        <ol class="steps">
+          <li>Create an app at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>
+            (your account needs Premium). Tick <b>Web API</b> and add this Redirect URI: <code id="spRedirect"></code></li>
+          <li>Paste the app's Client ID below and press Connect. Spotify opens in a new tab.</li>
+          <li>Agree there. The tab then says it can't connect: that's expected. Copy that page's address and paste it here.</li>
+        </ol>
+        <form id="spForm">
+          <label for="spClient">Client ID</label>
+          <input id="spClient" maxlength="32" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+          <div id="spMsg" class="msg above"></div>
+          <button class="btn">Connect to Spotify</button>
+        </form>
+        <form id="spForm2" class="hidden">
+          <label for="spUrl">Address of the page Spotify opened</label>
+          <input id="spUrl" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://127.0.0.1:8888/callback?code=…" required>
+          <div id="spMsg2" class="msg above"></div>
+          <button class="btn">Finish</button>
+        </form>
+      </div>
+    </div>
+
     <div id="pwCard" class="card hidden">
       <h1>Change password</h1>
       <form id="pwForm">
@@ -197,7 +232,7 @@ background:var(--card);border:1px solid var(--line);border-radius:99px;color:var
 
     <div id="resetCard" class="card hidden">
       <h1>Factory reset</h1>
-      <p class="sub" style="margin:6px 0 0">Erases Wi-Fi, Home Assistant and your account. The remote restarts
+      <p class="sub" style="margin:6px 0 0">Erases Wi-Fi, Home Assistant, Spotify and your account. The remote restarts
         and goes back to the <b>Universal Remote</b> setup network, as if new.</p>
       <div id="resetMsg" class="msg above"></div>
       <button id="resetBtn" class="btn">Reset remote</button>
@@ -267,8 +302,8 @@ async function boot() {
 
 // ---- Pages inside the main view: the settings list, one card per setting, setup's Wi-Fi card ----
 
-const CARDS = ['loading', 'home', 'wifiCard', 'haCard', 'pwCard', 'updateCard', 'resetCard', 'doneCard'];
-const PAGES = {ha: 'haCard', password: 'pwCard', update: 'updateCard', reset: 'resetCard'};
+const CARDS = ['loading', 'home', 'wifiCard', 'haCard', 'spCard', 'pwCard', 'updateCard', 'resetCard', 'doneCard'];
+const PAGES = {ha: 'haCard', spotify: 'spCard', password: 'pwCard', update: 'updateCard', reset: 'resetCard'};
 
 function page(id) {
   CARDS.forEach(c => $(c).classList.toggle('hidden', c !== id));
@@ -298,6 +333,8 @@ function render(s) {
   $('haVal').textContent = s.ha.set ? s.ha.url.replace(/^https?:\/\//, '') : 'Not set up';
   $('haUrl').value = s.ha.url;
   $('haToken').placeholder = s.ha.set ? 'Saved. Leave empty to keep it.' : '';
+  renderSpotify(s.spotify);
+  $('spRedirect').textContent = s.spotify.redirect;
   $('updInstalled').textContent = s.update.installed;
   $('updLatest').textContent = s.update.latest;
   $('updVal').textContent = s.update.latest !== s.update.installed ? 'Available' : 'Up to date';
@@ -410,6 +447,51 @@ $('haForm').onsubmit = e => {
   });
 };
 $('haUrl').oninput = $('haToken').oninput = () => msg('haMsg', '');
+
+function renderSpotify(sp) {
+  $('spVal').textContent = sp.set ? sp.user : 'Not set up';
+  $('spUser').textContent = sp.user;
+  $('spLinked').classList.toggle('hidden', !sp.set);
+  $('spSetup').classList.toggle('hidden', sp.set);
+}
+
+$('spForm').onsubmit = e => {
+  e.preventDefault();
+  const tab = window.open('', '_blank');   // now, while it still counts as a click (else it's blocked)
+  busy(submitBtn(e), async () => {
+    const r = await api('/api/spotify/start', {clientId: $('spClient').value.trim()});
+    if (!r.ok) { if (tab) tab.close(); return msg('spMsg', r.error || 'Something went wrong.', 'err'); }
+    if (!tab) return msg('spMsg', 'Your browser blocked the new tab. Allow pop-ups for this page and try again.', 'err');
+    tab.opener = null;
+    tab.location = r.url;
+    $('spForm2').classList.remove('hidden');
+    msg('spMsg', 'Spotify opened in a new tab. Sign in, then paste the address below.', 'ok');
+  });
+};
+$('spClient').oninput = () => msg('spMsg', '');
+
+$('spForm2').onsubmit = e => {
+  e.preventDefault();
+  busy(submitBtn(e), async () => {
+    const r = await api('/api/spotify/finish', {url: $('spUrl').value.trim()});
+    if (!r.ok) return msg('spMsg2', r.error || 'Something went wrong.', 'err');
+    $('spUrl').value = '';
+    $('spForm2').classList.add('hidden');
+    msg('spMsg', '');
+    renderSpotify({set: true, user: r.user});
+    msg('spLinkedMsg', 'Connected.', 'ok');
+  });
+};
+$('spUrl').oninput = () => msg('spMsg2', '');
+
+$('spForget').onclick = () => {
+  if (!confirm('Disconnect Spotify from the remote?')) return;
+  busy($('spForget'), async () => {
+    const r = await api('/api/spotify/forget', {});
+    if (!r.ok) return msg('spLinkedMsg', r.error || 'Something went wrong.', 'err');
+    renderSpotify({set: false, user: ''});
+  });
+};
 
 $('pwForm').onsubmit = e => {
   e.preventDefault();
