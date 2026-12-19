@@ -64,10 +64,10 @@ archive/oled_only_case/  the first, simpler OLED-only case (kept for reference)
 See `previews/xiao_snap_holder.png`. The holder is part of the **body**; the lid does not touch the XIAO.
 
 - **To fit the board:** parts side toward you (toward the lid). Tilt it about 9 degrees, slide the USB-C into the oval hole, then press the far end down until both clips click. **To remove it:** pull the two clips away from the board with a fingernail and lift that end.
-- **Open for wires:** both long sides (signal wires), 5 mm underneath (BAT+/BAT-), and a 7 mm gap between the two clips (`wire_w`) where the battery wires come out.
+- **Open for wires:** both long sides (signal wires), 5 mm underneath (BAT+/BAT-), and a 2.4 mm gap on each side of the latch (`wire_w`) where the battery wires come out.
 - The slot is 0.5 mm longer than the board's nominal 21 mm (`xiao_l_clr`; the first print was too short at the clip end).
-- The clips are at the two far corners (3.3 x 1 mm, reaching 0.4 mm over the edge). Each arm starts 1 mm down in a pocket in the front wall (`latch_root`), so it is 7 mm long and bends more gently. Outside each is a rigid corner post that takes the push when a cable goes in. The top 0.5 mm of the far edge must be free of parts where the clips land.
-- Calculated clip strain is about 1.2 % (was 2.1 %, and the first print's clips broke). It is still across the print layers, so **PETG is safer** than PLA. Softer: lower `latch_t` or `latch_over`; longer: raise `latch_root` (leave at least 1.2 mm of front wall).
+- **One wide latch** in the middle of the far edge (10 x 1.2 mm, `latch_w` x `latch_t`, reaching 0.4 mm over the edge). It replaced two 3.3 x 1 mm corner clips, which were too flimsy. The arm starts 1.2 mm down in a pocket in the front wall (`latch_root`, leaving 1.2 mm of wall), so it is 7.2 mm long and bends gently. A rigid post at each far corner takes the push when a cable goes in. The middle 10 mm of the far edge's top 0.5 mm must be free of parts where the latch lands.
+- Calculated latch strain is about 1.4 % (the first print's clips were 2.1 % and broke). Width does not add strain, so the wide latch holds harder without bending further. It is still across the print layers, so **PETG is safer** than PLA. Softer: lower `latch_t` or `latch_over`; longer: raise `latch_root` (leave at least 1.2 mm of front wall).
 - **Flush USB-C:** depends on `usb_over` (1.2 mm, **ASSUMED**). Measure it.
 
 ### OLED snap clips (replace the 4 OLED screws)
@@ -139,7 +139,7 @@ Wire each switch between its pin and GND (one shared ground bus) and use `INPUT_
 3. Press the OLED PCB onto its 4 posts from behind until the 2 clip teeth snap over its back face (pins go through the corner holes).
 4. Press the switches into the deck's square pockets, trim and solder the wires, then continuity-test each. Looking at the pocket side the right way up, Back is top-left and the empty top slot (screw hole) is top-right. From the solder side it is the other way round.
 5. Screw the deck onto its 3 posts (this also traps the caps). The lid's deck stop backs up the fourth corner once the lid is on.
-6. Connect the OLED and button wires to the XIAO. Lay the battery behind the OLED (leads down into the wire channel), then snap the XIAO into the body (solder its wires first; BAT+/BAT- wires run under it and out between the two clips).
+6. Connect the OLED and button wires to the XIAO. Lay the battery behind the OLED (leads down into the wire channel), then snap the XIAO into the body (solder its wires first; BAT+/BAT- wires run under it and out through the gaps on either side of the latch).
 7. Test everything, then fit the lid and screw it down with the 4 lid screws.
 
 ## Editing the design

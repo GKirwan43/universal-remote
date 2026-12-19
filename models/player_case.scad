@@ -80,17 +80,17 @@ usb_rw   = 8.94;  usb_rh = 3.26;                // shell width x height
 usb_over = 1.2;                                 // how far the shell sticks out past the PCB's end edge
 usb_clr  = 0.25;                                // clearance around the shell in the bottom wall
 // Snap-in holder on the inside of the FRONT shell (the lid is a plain cover). The board lies parts-side toward
-// the lid: the USB-C shell goes into a closed hole in the bottom wall, then the far end clicks under two springy
-// latches near its corners. Open for wires: both long sides (signals), underneath (BAT+/BAT-), and the middle of
-// the far end (battery wires out).
+// the lid: the USB-C shell goes into a closed hole in the bottom wall, then the far end clicks under ONE wide
+// springy latch in the middle. Open for wires: both long sides (signals), underneath (BAT+/BAT-), and a gap on
+// each side of the latch at the far end (battery wires out).
 cradle_h  = 5.0;   // height of the board above the front wall = room for the battery wires, and the latches' spring length
 snap_gap  = 0.15;  // play around the PCB
 xiao_l_clr = 0.5;  // extra length at the latch end (the real board was a tight fit at 21.0)
-wire_w    = 7.0;   // open gap in the middle of the far end, for the battery wires
-latch_w   = 3.3;   // width of each latch (one on each side of the wire gap)
-latch_t   = 1.0;   // latch thickness (thinner = softer)
+latch_w   = 10.0;  // width of the single latch, centred on the board's far edge (wider = holds harder, same strain)
+wire_w    = 2.4;   // open gap on EACH side of the latch, between it and the corner post, for the battery wires
+latch_t   = 1.2;   // latch thickness (thinner = softer)
 latch_over = 0.4;  // how far the latch reaches over the PCB's far edge (less = less bending while it snaps in)
-latch_root = 1.0;  // the arm starts this far down in a pocket in the front wall: a longer arm bends more gently
+latch_root = 1.2;  // the arm starts this far down in a pocket in the front wall: a longer arm bends more gently
 // LiPo 702540, 700 mAh: 7.0 thick x 25 x 40 mm. Lies SIDEWAYS behind the OLED (40 mm along X).
 bat_t  = 7.0;   bat_w  = 40.0;  bat_l  = 25.0;  // bat_w = along X (its length), bat_l = along Y (its width)
 bat_xy = 0.6;                                   // clearance above / below the battery (Y)
@@ -391,13 +391,12 @@ module body() {
         for (p = LID_POSTS) translate([p[0], p[1], lipface - lid_pocket_d]) cylinder(d = insert_hole_d, h = lid_pocket_d + 0.01);
         // 6 cap holes
         for (b = BUTTONS) translate([b[0], yc + b[1], 0]) cap_hole();
-        // pockets in the front wall around the XIAO latch arms, so the arms start lower (longer = less strain)
-        for (s = [-1, 1]) scale([s, 1, 1])
-            translate([wire_w/2 - 0.3, xiao_top_y + snap_gap - 0.3, front_t - latch_root])
-                difference() {
-                    cube([latch_w + 0.6, latch_t + 0.6, latch_root + 0.01]);
-                    translate([0.3, 0.3, -0.01]) cube([latch_w, latch_t, latch_root + 0.03]);
-                }
+        // pocket in the front wall around the XIAO latch arm, so the arm starts lower (longer = less strain)
+        translate([-latch_w/2 - 0.3, xiao_top_y + snap_gap - 0.3, front_t - latch_root])
+            difference() {
+                cube([latch_w + 0.6, latch_t + 0.6, latch_root + 0.01]);
+                translate([0.3, 0.3, -0.01]) cube([latch_w, latch_t, latch_root + 0.03]);
+            }
         // closed USB-C hole in the BOTTOM wall. 2D profile: x, and z (case z).
         xz_prism(-out_h/2 - 0.01, -cav_h/2 + 0.01) translate([0, front_t + usb_H]) stadium(usb_ow, usb_oh);
         // pocket on the inside of the bottom wall for the PCB's end (a little taller than the PCB, so it can tilt in)
@@ -475,16 +474,16 @@ module xiao_holder() {
     xo = xiao_w/2 + snap_gap;                  // inner face of the side guides
     translate([-xo, -cav_h/2 - 0.5, 0]) cube([2*xo, yb + 1.2 + cav_h/2 + 0.5, cradle_h]);
     for (s = [-1, 1]) scale([s, 1, 1]) {
-        xp = wire_w/2 + latch_w + 0.6;         // inner face of the post, 0.6 beside the latch
+        xp = latch_w/2 + wire_w;               // inner face of the corner post (wire gap between it and the latch)
         translate([xp, yt + snap_gap, 0]) cube([xo + 1.2 - xp, 1.2, xiao_H1 + 0.5]);
         translate([xp, yt - 1.2, 0]) cube([xo + 1.2 - xp, 1.2 + snap_gap + 0.01, cradle_h]);
         translate([xo, yt - 1.8, 0]) cube([1.2, 1.8 + snap_gap + 0.01, xiao_H1 + 0.5]);
-        // latch: arm, tooth with a lead-in ramp, small root fillet
-        yz_prism(wire_w/2, wire_w/2 + latch_w) {
-            ya = yt + snap_gap;
-            polygon([[ya, -latch_root], [ya + latch_t, -latch_root], [ya + latch_t, xiao_H1 + 1.7], [ya + latch_t - 0.4, xiao_H1 + 1.7],
-                     [yt - latch_over, xiao_H1 + 0.5], [yt - latch_over, xiao_H1 + 0.1], [ya, xiao_H1 + 0.1]]);
-        }
+    }
+    // the single latch: arm, tooth with a lead-in ramp
+    yz_prism(-latch_w/2, latch_w/2) {
+        ya = yt + snap_gap;
+        polygon([[ya, -latch_root], [ya + latch_t, -latch_root], [ya + latch_t, xiao_H1 + 1.7], [ya + latch_t - 0.4, xiao_H1 + 1.7],
+                 [yt - latch_over, xiao_H1 + 0.5], [yt - latch_over, xiao_H1 + 0.1], [ya, xiao_H1 + 0.1]]);
     }
 }
 
