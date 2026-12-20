@@ -30,9 +30,13 @@ bool storeGetSpotify(String &clientId, String &refreshToken, String &user);   //
 void storeSetSpotify(const String &clientId, const String &refreshToken, const String &user);
 void storeClearSpotify();                            // disconnect (keeps nothing)
 
+// ---- Games ----
+int storeGetSnakeBest();                             // best score, 0 if never played
+void storeSetSnakeBest(int score);
+
 // ---- First-time setup ----
 bool storeSetupDone();                               // set when the first Wi-Fi connects (cheap: cached)
 void storeSetSetupDone();
 
 // ---- Factory reset ----
-void storeEraseAll();                                // account, Wi-Fi, Home Assistant, Spotify, setup flag
+void storeEraseAll();                                // account, Wi-Fi, Home Assistant, Spotify, best scores, setup flag

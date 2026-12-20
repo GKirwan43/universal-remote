@@ -1,0 +1,28 @@
+// Page stack and rendering (ui/ui).
+const display = new Gfx(SCREEN_W, SCREEN_H, true);
+const MAX_DEPTH = 8;
+const stack = [];
+const uiPage = () => stack.length ? stack[stack.length - 1] : null;
+const enter = p => { if (p.onEnter) p.onEnter(); };
+function uiSetRoot(p) { modalClear(); stack.length = 0; stack.push(p); enter(p); }
+function uiPush(p) { if (stack.length >= MAX_DEPTH) return; stack.push(p); enter(p); }
+function uiPop() { if (stack.length > 1) stack.pop(); }
+
+function uiRender() {
+  animFrameBegin();
+  display.clearDisplay();
+  const p = uiPage();
+  if (p) {
+    if (p.titleOnly) drawHeaderTitle(p.name); else drawHeader(p.name, stack.length > 1);
+    p.draw();
+  }
+  modalDraw();
+  paintScreen();
+}
+
+function uiHandle(b) {
+  if (modalOpen()) { if (modalHandle(b)) uiPop(); return; }
+  if (b === BTN.BACK && stack.length > 1) { uiPop(); return; }
+  const p = uiPage();
+  if (p && p.onButton) p.onButton(b);
+}

@@ -1,5 +1,6 @@
 #include "ui/widgets/loader.h"
 #include "ui/layout.h"
+#include "ui/text.h"
 #include "drivers/display.h"
 
 static constexpr int TILES   = 5;
@@ -51,11 +52,6 @@ void loaderDraw(const char *label)
       d.drawRect(x, y, max(w, 2), TILE_H, SSD1306_WHITE);
   }
 
-  if (!label)
-    return;
-  d.setTextSize(1);
-  d.setTextWrap(false);
-  d.setTextColor(SSD1306_WHITE);
-  d.setCursor((SCREEN_W - textWidth(label)) / 2, LABEL_Y);
-  d.print(label);
+  if (label)
+    printCentred(label, LABEL_Y);
 }

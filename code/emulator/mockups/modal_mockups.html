@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Modal prototypes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #14161a; color: #cfd3da; font: 14px system-ui, sans-serif; padding: 0 16px 32px; }
+  h1 { margin: 28px 0 4px; font-size: 18px; font-weight: 600; text-align: center; }
+  .sub { margin: 0 auto 20px; max-width: 640px; color: #8b919c; font-size: 13px; line-height: 1.6; text-align: center; }
+  .bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: center; align-items: center;
+         padding: 12px 0; margin-bottom: 24px; background: #14161a; border-bottom: 1px solid #2b2f36; }
+  .bar label { display: flex; gap: 8px; align-items: center; }
+  .pad { display: flex; gap: 4px; }
+  button, select { background: #262a31; color: #cfd3da; border: 1px solid #3a3f48; border-radius: 8px; font: inherit; height: 36px; padding: 0 12px; cursor: pointer; }
+  button:active { background: #3a3f48; }
+  button:focus-visible, select:focus-visible { outline: 2px solid #43b8ff; outline-offset: 2px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 36px 32px; justify-content: center; }
+  .card { display: flex; flex-direction: column; gap: 10px; width: 552px; max-width: 100%; }
+  .bezel { background: #000; padding: 18px; border-radius: 14px; border: 2px solid #2b2f36; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; }
+  .card h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .card p { margin: 0; font-size: 13px; line-height: 1.6; color: #a4aab4; }
+  .card .state { color: #ffd23c; }
+  kbd { background: #262a31; border: 1px solid #3a3f48; border-radius: 4px; padding: 0 5px; color: #cfd3da; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h1>Modal prototypes</h1>
+<p class="sub">128 &times; 64 OLED, drawn with the emulator's GFX code and font. All five show the same message and get the same button presses.
+  <kbd>&#8592;</kbd><kbd>&#8594;</kbd> choose a button, <kbd>&#8593;</kbd><kbd>&#8595;</kbd> scroll long text, <kbd>Enter</kbd> OK, <kbd>Backspace</kbd> back.</p>
+
+<div class="bar">
+  <label>Message <select id="msg"></select></label>
+  <button id="show">Show again</button>
+  <label><input type="checkbox" id="hold" checked> Hold D and E on screen</label>
+  <div class="pad">
+    <button data-btn="LEFT" aria-label="Left">&#9664;</button><button data-btn="UP" aria-label="Up">&#9650;</button>
+    <button data-btn="DOWN" aria-label="Down">&#9660;</button><button data-btn="RIGHT" aria-label="Right">&#9654;</button>
+    <button data-btn="CENTRE">OK</button><button data-btn="BACK">Back</button>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+// Helpers copied from index.html: Adafruit GFX port, tweens, icons, header and list.
+const SCREEN_W = 128, SCREEN_H = 64;
+const HEADER_H = 16, BODY_Y = 16, BODY_H = 48;
+const FONT_W = 6, FONT_H = 8, FONT_INK_H = 7;
+const textWidth = s => s.length * FONT_W - 1;
+const millis = () => Math.floor(performance.now());
+const constrain = (v, a, b) => Math.max(a, Math.min(b, v));
+const idiv = (a, b) => Math.trunc(a / b);
+const roundf = v => Math.sign(v) * Math.round(Math.abs(v));
+
+const BTN = { UP: 0, DOWN: 1, LEFT: 2, RIGHT: 3, CENTRE: 4, BACK: 5, NONE: -1 };
+
+// ---------------------------------------------------------------- Adafruit GFX port
+// Classic 5x7 font from Adafruit GFX (glcdfont.c), 5 column bytes per character.
+const FONT = new Uint8Array([0x00,0x00,0x00,0x00,0x00,0x3E,0x5B,0x4F,0x5B,0x3E,0x3E,0x6B,0x4F,0x6B,0x3E,0x1C,0x3E,0x7C,0x3E,0x1C,0x18,0x3C,0x7E,0x3C,0x18,0x1C,0x57,0x7D,0x57,0x1C,0x1C,0x5E,0x7F,0x5E,0x1C,0x00,0x18,0x3C,0x18,0x00,0xFF,0xE7,0xC3,0xE7,0xFF,0x00,0x18,0x24,0x18,0x00,0xFF,0xE7,0xDB,0xE7,0xFF,0x30,0x48,0x3A,0x06,0x0E,0x26,0x29,0x79,0x29,0x26,0x40,0x7F,0x05,0x05,0x07,0x40,0x7F,0x05,0x25,0x3F,0x5A,0x3C,0xE7,0x3C,0x5A,0x7F,0x3E,0x1C,0x1C,0x08,0x08,0x1C,0x1C,0x3E,0x7F,0x14,0x22,0x7F,0x22,0x14,0x5F,0x5F,0x00,0x5F,0x5F,0x06,0x09,0x7F,0x01,0x7F,0x00,0x66,0x89,0x95,0x6A,0x60,0x60,0x60,0x60,0x60,0x94,0xA2,0xFF,0xA2,0x94,0x08,0x04,0x7E,0x04,0x08,0x10,0x20,0x7E,0x20,0x10,0x08,0x08,0x2A,0x1C,0x08,0x08,0x1C,0x2A,0x08,0x08,0x1E,0x10,0x10,0x10,0x10,0x0C,0x1E,0x0C,0x1E,0x0C,0x30,0x38,0x3E,0x38,0x30,0x06,0x0E,0x3E,0x0E,0x06,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x5F,0x00,0x00,0x00,0x07,0x00,0x07,0x00,0x14,0x7F,0x14,0x7F,0x14,0x24,0x2A,0x7F,0x2A,0x12,0x23,0x13,0x08,0x64,0x62,0x36,0x49,0x56,0x20,0x50,0x00,0x08,0x07,0x03,0x00,0x00,0x1C,0x22,0x41,0x00,0x00,0x41,0x22,0x1C,0x00,0x2A,0x1C,0x7F,0x1C,0x2A,0x08,0x08,0x3E,0x08,0x08,0x00,0x80,0x70,0x30,0x00,0x08,0x08,0x08,0x08,0x08,0x00,0x00,0x60,0x60,0x00,0x20,0x10,0x08,0x04,0x02,0x3E,0x51,0x49,0x45,0x3E,0x00,0x42,0x7F,0x40,0x00,0x72,0x49,0x49,0x49,0x46,0x21,0x41,0x49,0x4D,0x33,0x18,0x14,0x12,0x7F,0x10,0x27,0x45,0x45,0x45,0x39,0x3C,0x4A,0x49,0x49,0x31,0x41,0x21,0x11,0x09,0x07,0x36,0x49,0x49,0x49,0x36,0x46,0x49,0x49,0x29,0x1E,0x00,0x00,0x14,0x00,0x00,0x00,0x40,0x34,0x00,0x00,0x00,0x08,0x14,0x22,0x41,0x14,0x14,0x14,0x14,0x14,0x00,0x41,0x22,0x14,0x08,0x02,0x01,0x59,0x09,0x06,0x3E,0x41,0x5D,0x59,0x4E,0x7C,0x12,0x11,0x12,0x7C,0x7F,0x49,0x49,0x49,0x36,0x3E,0x41,0x41,0x41,0x22,0x7F,0x41,0x41,0x41,0x3E,0x7F,0x49,0x49,0x49,0x41,0x7F,0x09,0x09,0x09,0x01,0x3E,0x41,0x41,0x51,0x73,0x7F,0x08,0x08,0x08,0x7F,0x00,0x41,0x7F,0x41,0x00,0x20,0x40,0x41,0x3F,0x01,0x7F,0x08,0x14,0x22,0x41,0x7F,0x40,0x40,0x40,0x40,0x7F,0x02,0x1C,0x02,0x7F,0x7F,0x04,0x08,0x10,0x7F,0x3E,0x41,0x41,0x41,0x3E,0x7F,0x09,0x09,0x09,0x06,0x3E,0x41,0x51,0x21,0x5E,0x7F,0x09,0x19,0x29,0x46,0x26,0x49,0x49,0x49,0x32,0x03,0x01,0x7F,0x01,0x03,0x3F,0x40,0x40,0x40,0x3F,0x1F,0x20,0x40,0x20,0x1F,0x3F,0x40,0x38,0x40,0x3F,0x63,0x14,0x08,0x14,0x63,0x03,0x04,0x78,0x04,0x03,0x61,0x59,0x49,0x4D,0x43,0x00,0x7F,0x41,0x41,0x41,0x02,0x04,0x08,0x10,0x20,0x00,0x41,0x41,0x41,0x7F,0x04,0x02,0x01,0x02,0x04,0x40,0x40,0x40,0x40,0x40,0x00,0x03,0x07,0x08,0x00,0x20,0x54,0x54,0x78,0x40,0x7F,0x28,0x44,0x44,0x38,0x38,0x44,0x44,0x44,0x28,0x38,0x44,0x44,0x28,0x7F,0x38,0x54,0x54,0x54,0x18,0x00,0x08,0x7E,0x09,0x02,0x18,0xA4,0xA4,0x9C,0x78,0x7F,0x08,0x04,0x04,0x78,0x00,0x44,0x7D,0x40,0x00,0x20,0x40,0x40,0x3D,0x00,0x7F,0x10,0x28,0x44,0x00,0x00,0x41,0x7F,0x40,0x00,0x7C,0x04,0x78,0x04,0x78,0x7C,0x08,0x04,0x04,0x78,0x38,0x44,0x44,0x44,0x38,0xFC,0x18,0x24,0x24,0x18,0x18,0x24,0x24,0x18,0xFC,0x7C,0x08,0x04,0x04,0x08,0x48,0x54,0x54,0x54,0x24,0x04,0x04,0x3F,0x44,0x24,0x3C,0x40,0x40,0x20,0x7C,0x1C,0x20,0x40,0x20,0x1C,0x3C,0x40,0x30,0x40,0x3C,0x44,0x28,0x10,0x28,0x44,0x4C,0x90,0x90,0x90,0x7C,0x44,0x64,0x54,0x4C,0x44,0x00,0x08,0x36,0x41,0x00,0x00,0x00,0x77,0x00,0x00,0x00,0x41,0x36,0x08,0x00,0x02,0x01,0x02,0x04,0x02,0x3C,0x26,0x23,0x26,0x3C,0x1E,0xA1,0xA1,0x61,0x12,0x3A,0x40,0x40,0x20,0x7A,0x38,0x54,0x54,0x55,0x59,0x21,0x55,0x55,0x79,0x41,0x22,0x54,0x54,0x78,0x42,0x21,0x55,0x54,0x78,0x40,0x20,0x54,0x55,0x79,0x40,0x0C,0x1E,0x52,0x72,0x12,0x39,0x55,0x55,0x55,0x59,0x39,0x54,0x54,0x54,0x59,0x39,0x55,0x54,0x54,0x58,0x00,0x00,0x45,0x7C,0x41,0x00,0x02,0x45,0x7D,0x42,0x00,0x01,0x45,0x7C,0x40,0x7D,0x12,0x11,0x12,0x7D,0xF0,0x28,0x25,0x28,0xF0,0x7C,0x54,0x55,0x45,0x00,0x20,0x54,0x54,0x7C,0x54,0x7C,0x0A,0x09,0x7F,0x49,0x32,0x49,0x49,0x49,0x32,0x3A,0x44,0x44,0x44,0x3A,0x32,0x4A,0x48,0x48,0x30,0x3A,0x41,0x41,0x21,0x7A,0x3A,0x42,0x40,0x20,0x78,0x00,0x9D,0xA0,0xA0,0x7D,0x3D,0x42,0x42,0x42,0x3D,0x3D,0x40,0x40,0x40,0x3D,0x3C,0x24,0xFF,0x24,0x24,0x48,0x7E,0x49,0x43,0x66,0x2B,0x2F,0xFC,0x2F,0x2B,0xFF,0x09,0x29,0xF6,0x20,0xC0,0x88,0x7E,0x09,0x03,0x20,0x54,0x54,0x79,0x41,0x00,0x00,0x44,0x7D,0x41,0x30,0x48,0x48,0x4A,0x32,0x38,0x40,0x40,0x22,0x7A,0x00,0x7A,0x0A,0x0A,0x72,0x7D,0x0D,0x19,0x31,0x7D,0x26,0x29,0x29,0x2F,0x28,0x26,0x29,0x29,0x29,0x26,0x30,0x48,0x4D,0x40,0x20,0x38,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x38,0x2F,0x10,0xC8,0xAC,0xBA,0x2F,0x10,0x28,0x34,0xFA,0x00,0x00,0x7B,0x00,0x00,0x08,0x14,0x2A,0x14,0x22,0x22,0x14,0x2A,0x14,0x08,0x55,0x00,0x55,0x00,0x55,0xAA,0x55,0xAA,0x55,0xAA,0xFF,0x55,0xFF,0x55,0xFF,0x00,0x00,0x00,0xFF,0x00,0x10,0x10,0x10,0xFF,0x00,0x14,0x14,0x14,0xFF,0x00,0x10,0x10,0xFF,0x00,0xFF,0x10,0x10,0xF0,0x10,0xF0,0x14,0x14,0x14,0xFC,0x00,0x14,0x14,0xF7,0x00,0xFF,0x00,0x00,0xFF,0x00,0xFF,0x14,0x14,0xF4,0x04,0xFC,0x14,0x14,0x17,0x10,0x1F,0x10,0x10,0x1F,0x10,0x1F,0x14,0x14,0x14,0x1F,0x00,0x10,0x10,0x10,0xF0,0x00,0x00,0x00,0x00,0x1F,0x10,0x10,0x10,0x10,0x1F,0x10,0x10,0x10,0x10,0xF0,0x10,0x00,0x00,0x00,0xFF,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0x10,0xFF,0x10,0x00,0x00,0x00,0xFF,0x14,0x00,0x00,0xFF,0x00,0xFF,0x00,0x00,0x1F,0x10,0x17,0x00,0x00,0xFC,0x04,0xF4,0x14,0x14,0x17,0x10,0x17,0x14,0x14,0xF4,0x04,0xF4,0x00,0x00,0xFF,0x00,0xF7,0x14,0x14,0x14,0x14,0x14,0x14,0x14,0xF7,0x00,0xF7,0x14,0x14,0x14,0x17,0x14,0x10,0x10,0x1F,0x10,0x1F,0x14,0x14,0x14,0xF4,0x14,0x10,0x10,0xF0,0x10,0xF0,0x00,0x00,0x1F,0x10,0x1F,0x00,0x00,0x00,0x1F,0x14,0x00,0x00,0x00,0xFC,0x14,0x00,0x00,0xF0,0x10,0xF0,0x10,0x10,0xFF,0x10,0xFF,0x14,0x14,0x14,0xFF,0x14,0x10,0x10,0x10,0x1F,0x00,0x00,0x00,0x00,0xF0,0x10,0xFF,0xFF,0xFF,0xFF,0xFF,0xF0,0xF0,0xF0,0xF0,0xF0,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0x0F,0x0F,0x0F,0x0F,0x0F,0x38,0x44,0x44,0x38,0x44,0xFC,0x4A,0x4A,0x4A,0x34,0x7E,0x02,0x02,0x06,0x06,0x02,0x7E,0x02,0x7E,0x02,0x63,0x55,0x49,0x41,0x63,0x38,0x44,0x44,0x3C,0x04,0x40,0x7E,0x20,0x1E,0x20,0x06,0x02,0x7E,0x02,0x02,0x99,0xA5,0xE7,0xA5,0x99,0x1C,0x2A,0x49,0x2A,0x1C,0x4C,0x72,0x01,0x72,0x4C,0x30,0x4A,0x4D,0x4D,0x30,0x30,0x48,0x78,0x48,0x30,0xBC,0x62,0x5A,0x46,0x3D,0x3E,0x49,0x49,0x49,0x00,0x7E,0x01,0x01,0x01,0x7E,0x2A,0x2A,0x2A,0x2A,0x2A,0x44,0x44,0x5F,0x44,0x44,0x40,0x51,0x4A,0x44,0x40,0x40,0x44,0x4A,0x51,0x40,0x00,0x00,0xFF,0x01,0x03,0xE0,0x80,0xFF,0x00,0x00,0x08,0x08,0x6B,0x6B,0x08,0x36,0x12,0x36,0x24,0x36,0x06,0x0F,0x09,0x0F,0x06,0x00,0x00,0x18,0x18,0x00,0x00,0x00,0x10,0x10,0x00,0x30,0x40,0xFF,0x01,0x01,0x00,0x1F,0x01,0x01,0x1E,0x00,0x19,0x1D,0x17,0x12,0x00,0x3C,0x3C,0x3C,0x3C,0x00,0x00,0x00,0x00,0x00]);
+
+class Gfx {
+  // One byte per pixel. `invert` = SSD1306 behaviour for colour 2; a GFXcanvas1 just sets the pixel.
+  constructor(w, h, invert = false) {
+    this.w = w; this.h = h; this.invert = invert;
+    this.buf = new Uint8Array(w * h);
+    this.textColor = 1; this.cx = 0; this.cy = 0;
+  }
+  fillScreen(c) { this.buf.fill(c ? 1 : 0); }
+  clearDisplay() { this.buf.fill(0); }
+  setTextSize() {} setTextWrap() {} display() {}
+  setTextColor(c) { this.textColor = c; }
+  setCursor(x, y) { this.cx = x; this.cy = y; }
+
+  drawPixel(x, y, c) {
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const i = y * this.w + x;
+    if (c === 2 && this.invert) this.buf[i] ^= 1;
+    else this.buf[i] = c ? 1 : 0;
+  }
+  getPixel(x, y) {
+    return (x < 0 || y < 0 || x >= this.w || y >= this.h) ? 0 : this.buf[y * this.w + x];
+  }
+  drawFastHLine(x, y, w, c) { for (let i = 0; i < w; i++) this.drawPixel(x + i, y, c); }
+  drawFastVLine(x, y, h, c) { for (let j = 0; j < h; j++) this.drawPixel(x, y + j, c); }
+  fillRect(x, y, w, h, c) { for (let i = x; i < x + w; i++) this.drawFastVLine(i, y, h, c); }
+  drawRect(x, y, w, h, c) {
+    this.drawFastHLine(x, y, w, c); this.drawFastHLine(x, y + h - 1, w, c);
+    this.drawFastVLine(x, y, h, c); this.drawFastVLine(x + w - 1, y, h, c);
+  }
+  drawLine(x0, y0, x1, y1, c) {
+    const steep = Math.abs(y1 - y0) > Math.abs(x1 - x0);
+    if (steep) { [x0, y0] = [y0, x0]; [x1, y1] = [y1, x1]; }
+    if (x0 > x1) { [x0, x1] = [x1, x0]; [y0, y1] = [y1, y0]; }
+    const dx = x1 - x0, dy = Math.abs(y1 - y0);
+    let err = idiv(dx, 2);
+    const ystep = y0 < y1 ? 1 : -1;
+    for (; x0 <= x1; x0++) {
+      if (steep) this.drawPixel(y0, x0, c); else this.drawPixel(x0, y0, c);
+      err -= dy;
+      if (err < 0) { y0 += ystep; err += dx; }
+    }
+  }
+  drawCircle(x0, y0, r, c) {
+    let f = 1 - r, ddF_x = 1, ddF_y = -2 * r, x = 0, y = r;
+    this.drawPixel(x0, y0 + r, c); this.drawPixel(x0, y0 - r, c);
+    this.drawPixel(x0 + r, y0, c); this.drawPixel(x0 - r, y0, c);
+    while (x < y) {
+      if (f >= 0) { y--; ddF_y += 2; f += ddF_y; }
+      x++; ddF_x += 2; f += ddF_x;
+      this.drawPixel(x0 + x, y0 + y, c); this.drawPixel(x0 - x, y0 + y, c);
+      this.drawPixel(x0 + x, y0 - y, c); this.drawPixel(x0 - x, y0 - y, c);
+      this.drawPixel(x0 + y, y0 + x, c); this.drawPixel(x0 - y, y0 + x, c);
+      this.drawPixel(x0 + y, y0 - x, c); this.drawPixel(x0 - y, y0 - x, c);
+    }
+  }
+  drawCircleHelper(x0, y0, r, corner, c) {
+    let f = 1 - r, ddF_x = 1, ddF_y = -2 * r, x = 0, y = r;
+    while (x < y) {
+      if (f >= 0) { y--; ddF_y += 2; f += ddF_y; }
+      x++; ddF_x += 2; f += ddF_x;
+      if (corner & 4) { this.drawPixel(x0 + x, y0 + y, c); this.drawPixel(x0 + y, y0 + x, c); }
+      if (corner & 2) { this.drawPixel(x0 + x, y0 - y, c); this.drawPixel(x0 + y, y0 - x, c); }
+      if (corner & 8) { this.drawPixel(x0 - y, y0 + x, c); this.drawPixel(x0 - x, y0 + y, c); }
+      if (corner & 1) { this.drawPixel(x0 - y, y0 - x, c); this.drawPixel(x0 - x, y0 - y, c); }
+    }
+  }
+  fillCircleHelper(x0, y0, r, corners, delta, c) {
+    let f = 1 - r, ddF_x = 1, ddF_y = -2 * r, x = 0, y = r, px = x, py = y;
+    delta++;
+    while (x < y) {
+      if (f >= 0) { y--; ddF_y += 2; f += ddF_y; }
+      x++; ddF_x += 2; f += ddF_x;
+      if (x < y + 1) {
+        if (corners & 1) this.drawFastVLine(x0 + x, y0 - y, 2 * y + delta, c);
+        if (corners & 2) this.drawFastVLine(x0 - x, y0 - y, 2 * y + delta, c);
+      }
+      if (y !== py) {
+        if (corners & 1) this.drawFastVLine(x0 + py, y0 - px, 2 * px + delta, c);
+        if (corners & 2) this.drawFastVLine(x0 - py, y0 - px, 2 * px + delta, c);
+        py = y;
+      }
+      px = x;
+    }
+  }
+  fillCircle(x0, y0, r, c) {
+    this.drawFastVLine(x0, y0 - r, 2 * r + 1, c);
+    this.fillCircleHelper(x0, y0, r, 3, 0, c);
+  }
+  drawRoundRect(x, y, w, h, r, c) {
+    r = Math.min(r, idiv(Math.min(w, h), 2));
+    this.drawFastHLine(x + r, y, w - 2 * r, c); this.drawFastHLine(x + r, y + h - 1, w - 2 * r, c);
+    this.drawFastVLine(x, y + r, h - 2 * r, c); this.drawFastVLine(x + w - 1, y + r, h - 2 * r, c);
+    this.drawCircleHelper(x + r, y + r, r, 1, c);
+    this.drawCircleHelper(x + w - r - 1, y + r, r, 2, c);
+    this.drawCircleHelper(x + w - r - 1, y + h - r - 1, r, 4, c);
+    this.drawCircleHelper(x + r, y + h - r - 1, r, 8, c);
+  }
+  fillRoundRect(x, y, w, h, r, c) {
+    r = Math.min(r, idiv(Math.min(w, h), 2));
+    this.fillRect(x + r, y, w - 2 * r, h, c);
+    this.fillCircleHelper(x + w - r - 1, y + r, r, 1, h - 2 * r - 1, c);
+    this.fillCircleHelper(x + r, y + r, r, 2, h - 2 * r - 1, c);
+  }
+  fillTriangle(x0, y0, x1, y1, x2, y2, c) {
+    let a, b, y, last;
+    if (y0 > y1) { [y0, y1] = [y1, y0]; [x0, x1] = [x1, x0]; }
+    if (y1 > y2) { [y2, y1] = [y1, y2]; [x2, x1] = [x1, x2]; }
+    if (y0 > y1) { [y0, y1] = [y1, y0]; [x0, x1] = [x1, x0]; }
+    if (y0 === y2) {
+      a = b = x0;
+      if (x1 < a) a = x1; else if (x1 > b) b = x1;
+      if (x2 < a) a = x2; else if (x2 > b) b = x2;
+      this.drawFastHLine(a, y0, b - a + 1, c);
+      return;
+    }
+    const dx01 = x1 - x0, dy01 = y1 - y0, dx02 = x2 - x0, dy02 = y2 - y0, dx12 = x2 - x1, dy12 = y2 - y1;
+    let sa = 0, sb = 0;
+    last = (y1 === y2) ? y1 : y1 - 1;
+    for (y = y0; y <= last; y++) {
+      a = x0 + idiv(sa, dy01); b = x0 + idiv(sb, dy02);
+      sa += dx01; sb += dx02;
+      if (a > b) [a, b] = [b, a];
+      this.drawFastHLine(a, y, b - a + 1, c);
+    }
+    sa = dx12 * (y - y1); sb = dx02 * (y - y0);
+    for (; y <= y2; y++) {
+      a = x1 + idiv(sa, dy12); b = x0 + idiv(sb, dy02);
+      sa += dx12; sb += dx02;
+      if (a > b) [a, b] = [b, a];
+      this.drawFastHLine(a, y, b - a + 1, c);
+    }
+  }
+  // 1-bit bitmap, MSB first rows (the icons' bitmap format).
+  drawBitmap(x, y, bits, w, h, c) {
+    const bw = (w + 7) >> 3;
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++)
+        if (bits[j * bw + (i >> 3)] & (128 >> (i & 7))) this.drawPixel(x + i, y + j, c);
+  }
+  // Copy the lit pixels of another Gfx (what drawBitmap(canvas.getBuffer()) does on the device).
+  blitLit(src, x, y, c = 1) {
+    for (let j = 0; j < src.h; j++)
+      for (let i = 0; i < src.w; i++)
+        if (src.buf[j * src.w + i]) this.drawPixel(x + i, y + j, c);
+  }
+  drawChar(x, y, ch, c) {
+    for (let i = 0; i < 5; i++) {
+      let line = FONT[ch * 5 + i];
+      for (let j = 0; j < 8; j++, line >>= 1)
+        if (line & 1) this.drawPixel(x + i, y + j, c);
+    }
+  }
+  print(s) {
+    s = String(s);
+    for (let k = 0; k < s.length; k++) {
+      const ch = s.charCodeAt(k) & 0xff;
+      if (ch === 10) { this.cx = 0; this.cy += 8; }
+      else if (ch !== 13) { this.drawChar(this.cx, this.cy, ch, this.textColor); this.cx += 6; }
+    }
+  }
+  write(s, n) { this.print(s.substring(0, n)); }
+}
+
+
+const uiStatus = { wifiBars: 3, batteryPct: 80, charging: false };
+let display = null;                                   // the screen being drawn right now
+// ---------------------------------------------------------------- tween / anim
+const easeOut = t => { const u = 256 - t; return 256 - ((u * u * u) >> 16); };
+const easeInOut = t => {
+  if (t < 128) return (4 * t * t * t) >> 16;
+  const u = 256 - t; return 256 - ((4 * u * u * u) >> 16);
+};
+const easeOutBack = t => {
+  const C1 = 435, C3 = 691, x = t - 256, x2 = (x * x) >> 8, x3 = (x2 * x) >> 8;
+  return 256 + ((C3 * x3) >> 8) + ((C1 * x2) >> 8);
+};
+const easeBump = t => {
+  if (t < 64) { const u = 256 - t * 4; return 256 - ((u * u) >> 8); }
+  const v = idiv((t - 64) * 256, 192);
+  return 256 - easeInOut(v);
+};
+
+class Tween {
+  constructor() { this.from = 0; this.to = 0; this.dur = 0; this.start = 0; this.ease = easeOut; }
+  set(v) { this.from = this.to = v; this.dur = 0; }
+  run(f, t, ms, e = easeOut) { this.from = f; this.to = t; this.dur = ms; this.start = millis(); this.ease = e; }
+  active() { return this.dur > 0 && millis() - this.start < this.dur; }
+  value() {
+    if (!this.dur) return this.to;
+    const t = this.active() ? idiv((millis() - this.start) * 256, this.dur) : 256;
+    return this.from + (((this.to - this.from) * this.ease(t)) >> 8);
+  }
+}
+
+const ANIM_LEFT = 0, ANIM_RIGHT = 1, ANIM_UP = 2, ANIM_DOWN = 3;
+const ANIM_ONE = 256;
+
+class Anim {
+  constructor() { this.x = new Tween(); this.y = new Tween(); this.s = new Tween(); this.s.set(ANIM_ONE); }
+  dx() { return this.x.value(); }
+  dy() { return this.y.value(); }
+  scale() { return this.s.value(); }
+  active() { return this.x.active() || this.y.active() || this.s.active(); }
+  slideIn(moving, dist = 64, ms = 180) {
+    const horizontal = moving === ANIM_LEFT || moving === ANIM_RIGHT;
+    const dir = (moving === ANIM_LEFT || moving === ANIM_UP) ? -1 : 1;
+    const axis = horizontal ? this.x : this.y, other = horizontal ? this.y : this.x;
+    this.s.set(ANIM_ONE); other.set(0);
+    axis.run(-dir * dist, 0, ms, easeOut);
+  }
+  pop(ms = 240) { this.x.set(0); this.y.set(0); this.s.run(0, ANIM_ONE, ms, easeOutBack); }
+  bump(peak = 358, ms = 200) { this.x.set(0); this.y.set(0); this.s.run(ANIM_ONE, peak, ms, easeBump); }
+}
+
+let frameActive = false, wakeSet = false, wakeAt = 0;
+const animFrameBegin = () => { frameActive = false; wakeSet = false; };
+const animFrameActive = () => frameActive;
+const animRequestFrame = () => { frameActive = true; };
+function animRequestFrameIn(ms) {               // one redraw later, without running at 30 fps
+  const at = millis() + ms;
+  if (!wakeSet || at < wakeAt) wakeAt = at;     // keep the earliest
+  wakeSet = true;
+}
+const animWakeDue = () => wakeSet && millis() >= wakeAt;
+
+const scratchIcon = new Gfx(32, 32), scratchText = new Gfx(32 * 6, 8);
+
+// Nearest-neighbour blit of a scratch canvas with the Anim transform, clipped to the body.
+function blit(g, src, sw, sh, x, y, a) {
+  const s = a.scale();
+  // Growing (s > 1): add the same number of pixels to width and height, so a tall icon like the
+  // 7 x 11 chevron doesn't swell more vertically. Shrinking keeps the plain ratio.
+  const grow = s > ANIM_ONE ? (Math.min(sw, sh) * (s - ANIM_ONE)) >> 8 : 0;
+  const dw = grow ? sw + grow : (sw * s) >> 8, dh = grow ? sh + grow : (sh * s) >> 8;
+  if (dw <= 0 || dh <= 0) return;
+  const ox = x + a.dx() + idiv(sw - dw, 2);
+  const oy = y + a.dy() + idiv(sh - dh, 2);
+  for (let j = 0; j < dh; j++) {
+    const py = oy + j;
+    if (py < BODY_Y || py >= SCREEN_H) continue;
+    const row = idiv(j * sh, dh);
+    for (let i = 0; i < dw; i++) {
+      const px = ox + i;
+      if (px < 0 || px >= SCREEN_W) continue;
+      if (src.buf[row * src.w + idiv(i * sw, dw)]) g.drawPixel(px, py, 1);
+    }
+  }
+}
+
+function drawIconAnim(g, icon, x, y, a, value = 0) {
+  if (a.active()) frameActive = true;
+  if (icon.w > 32 || icon.h > 32) { drawIcon(g, icon, x + a.dx(), y + a.dy(), value); return; }
+  scratchIcon.fillScreen(0);
+  drawIcon(scratchIcon, icon, 0, 0, value);
+  blit(g, scratchIcon, icon.w, icon.h, x, y, a);
+}
+
+function drawTextAnim(g, text, x, y, a) {
+  if (a.active()) frameActive = true;
+  const w = Math.min(text.length, 32) * 6;
+  if (w === 0) return;
+  scratchText.fillScreen(0);
+  scratchText.setTextColor(1);
+  scratchText.setCursor(0, 0);
+  scratchText.print(text);
+  blit(g, scratchText, w, 8, x, y, a);
+}
+
+// ---------------------------------------------------------------- icons
+const W = 1, K = 0, X = 2;
+const mk = (w, h, draw) => ({ w, h, draw, bitmap: null });
+const mkBits = (w, h, bitmap) => ({ w, h, draw: null, bitmap });
+
+const ICON_HOME_ASSISTANT = mk(32, 32, (g, x, y) => {
+  g.fillTriangle(x + 16, y + 1, x + 2, y + 15, x + 30, y + 15, W);
+  g.fillTriangle(x + 15, y + 1, x + 2, y + 15, x + 29, y + 15, W);
+  g.fillRect(x + 2, y + 15, 29, 17, W);
+  g.fillRect(x + 15, y + 9, 2, 23, K);
+  g.fillCircle(x + 16, y + 8, 2, K);
+  g.fillCircle(x + 9, y + 17, 2, K);
+  g.fillCircle(x + 23, y + 13, 2, K);
+  for (let d = 0; d < 2; d++) {
+    g.drawLine(x + 9 + d, y + 17, x + 15 + d, y + 23, K);
+    g.drawLine(x + 23 - d, y + 13, x + 16 - d, y + 20, K);
+  }
+});
+const ICON_SETTINGS = mk(32, 32, (g, x, y) => {
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.fround(Math.PI) / 4;
+    g.fillCircle(x + 16 + roundf(Math.cos(a) * 12), y + 16 + roundf(Math.sin(a) * 12), 2, W);
+  }
+  g.fillCircle(x + 16, y + 16, 10, W);
+  g.fillCircle(x + 16, y + 16, 4, K);
+});
+// Spotify logo: a disc with three arcs cut out, widest on top. Each arc is drawn a column at a
+// time: [top y at the middle, curve radius, thickness, half-width]; end columns are 1 px thinner.
+const ICON_SPOTIFY = mk(32, 32, (g, x, y) => {
+  g.fillCircle(x + 16, y + 16, 15, W);
+  const BARS = [[9, 22, 3, 10], [15, 20, 3, 8], [21, 18, 2, 6]];
+  for (const [top, r, t, hw] of BARS)
+    for (let dx = -hw; dx <= hw; dx++) {
+      const end = Math.abs(dx) === hw ? 1 : 0;
+      g.drawFastVLine(x + 16 + dx, y + top + roundf(dx * dx / (2 * r)) + end, t - end, K);
+    }
+});
+
+// ---- playback
+const ICON_SM_PLAY = mk(4, 7, (g, x, y) => g.fillTriangle(x, y, x, y + 6, x + 3, y + 3, W));
+const ICON_SM_PAUSE = mk(5, 7, (g, x, y) => { g.fillRect(x, y, 2, 7, W); g.fillRect(x + 3, y, 2, 7, W); });
+const ICON_PLAY = mk(14, 14, (g, x, y) => {
+  g.fillTriangle(x + 2, y, x + 2, y + 13, x + 12, y + 6, W);
+  g.fillTriangle(x + 2, y, x + 2, y + 13, x + 12, y + 7, W);
+});
+const ICON_PAUSE = mk(14, 14, (g, x, y) => { g.fillRect(x + 2, y, 4, 14, W); g.fillRect(x + 8, y, 4, 14, W); });
+const ICON_CHEVRON_LEFT = mk(7, 11, (g, x, y) => {
+  for (let k = 0; k < 2; k++) {
+    g.drawLine(x + 5 + k, y, x + k, y + 5, W);
+    g.drawLine(x + k, y + 5, x + 5 + k, y + 10, W);
+  }
+});
+const ICON_CHEVRON_RIGHT = mk(7, 11, (g, x, y) => {
+  for (let k = 0; k < 2; k++) {
+    g.drawLine(x + k, y, x + 5 + k, y + 5, W);
+    g.drawLine(x + 5 + k, y + 5, x + k, y + 10, W);
+  }
+});
+const ICON_CHEVRON_DOWN = mk(9, 5, (g, x, y) => {
+  for (let k = 0; k < 2; k++) {
+    g.drawLine(x, y + k, x + 4, y + 3 + k, W);
+    g.drawLine(x + 4, y + 3 + k, x + 8, y + k, W);
+  }
+});
+const ICON_SM_WIFI = mkBits(8, 8, [0x00, 0x3C, 0x42, 0x99, 0x24, 0x08, 0x00, 0x00]);
+const ICON_SM_INFO = mkBits(8, 8, [0x30, 0x30, 0x00, 0x30, 0x30, 0x30, 0x30, 0x30]);
+const ICON_BACK = mkBits(5, 7, [0x18, 0x30, 0x60, 0xC0, 0x60, 0x30, 0x18]);
+
+const drawWifi = (g, x, y, bars) => {
+  for (let i = 0; i < 4; i++) {
+    const h = 2 + i * 2, bx = x + i * 3;
+    if (i < bars) g.fillRect(bx, y + 8 - h, 2, h, W);
+    else g.drawPixel(bx, y + 7, W);
+  }
+  if (bars <= 0) g.drawLine(x, y + 7, x + 10, y, W);
+};
+const drawBatteryBody = (g, x, y, pct) => {
+  g.drawRect(x, y, 13, 7, W);
+  g.fillRect(x + 13, y + 2, 2, 3, W);
+  const w = idiv(constrain(pct, 0, 100) * 9, 100);
+  if (w > 0) g.fillRect(x + 2, y + 2, w, 3, W);
+};
+const ICON_WIFI = mk(11, 8, drawWifi);
+const ICON_BATTERY = mk(15, 7, drawBatteryBody);
+const ICON_BATTERY_CHARGING = mk(15, 7, (g, x, y, pct) => {
+  drawBatteryBody(g, x, y, pct);
+  g.drawFastVLine(x + 6, y + 1, 5, X);
+});
+
+function drawIcon(g, icon, x, y, value = 0) {
+  if (icon.draw) icon.draw(g, x, y, value);
+  else if (icon.bitmap) g.drawBitmap(x, y, icon.bitmap, icon.w, icon.h, 1);
+}
+
+// ---------------------------------------------------------------- header
+const TEXT_Y = idiv(HEADER_H - FONT_H, 2), BACK_GAP = 4;
+
+function drawHeaderTitle(name) {
+  const d = display;
+  d.setTextColor(1);
+  d.setCursor(idiv(SCREEN_W - textWidth(name), 2), idiv(HEADER_H - FONT_INK_H + 1, 2));
+  d.print(name);
+}
+
+function drawHeader(name, canGoBack) {
+  const d = display;
+  const bat = uiStatus.charging ? ICON_BATTERY_CHARGING : ICON_BATTERY;
+  const batX = SCREEN_W - 2 - bat.w;
+  const wifiX = batX - 5 - ICON_WIFI.w;
+  drawIcon(d, bat, batX, 4, uiStatus.batteryPct);
+  drawIcon(d, ICON_WIFI, wifiX, 4, uiStatus.wifiBars);
+
+  let left = 0;
+  if (canGoBack) { drawIcon(d, ICON_BACK, 0, TEXT_Y); left = ICON_BACK.w + BACK_GAP; }
+
+  const maxChars = idiv(wifiX - 1 - left, FONT_W);
+  d.setTextColor(1);
+  d.setCursor(left, TEXT_Y);
+  if (name.length <= maxChars) d.print(name);
+  else {
+    if (maxChars > 1) d.write(name, maxChars - 1);
+    d.print(".");
+  }
+}
+
+// ---------------------------------------------------------------- widgets
+function widgetActivate(label, target, onSelect) {
+  if (target) uiPush(target);
+  else if (onSelect) onSelect();
+  else console.log(`Open: ${label} (nothing attached yet)`);
+}
+
+// ---- list
+const ROW_H = 12, ROWS = idiv(BODY_H, ROW_H), LIST_W = SCREEN_W - 3;
+const LIST_ICON_X = 3, LIST_TEXT_X = 6, LIST_TEXT_X_IC = 16, LIST_TEXT_DY = idiv(ROW_H - FONT_H, 2);
+const ARROW_H = 7, ARROW_X = LIST_W - 7, MOVE_MS = 150;
+const listCanvas = new Gfx(SCREEN_W, BODY_H);
+
+const makeList = (items, count, wrap = false) =>
+  ({ items, count, wrap, sel: 0, top: 0, barY: new Tween(), scrollY: new Tween() });
+
+function listReset(l) { l.sel = 0; l.top = 0; l.barY.set(0); l.scrollY.set(0); }
+
+function listMoveTo(l) {
+  if (l.sel < l.top) l.top = l.sel;
+  else if (l.sel >= l.top + ROWS) l.top = l.sel - ROWS + 1;
+  l.barY.run(l.barY.value(), l.sel * ROW_H, MOVE_MS, easeOut);
+  l.scrollY.run(l.scrollY.value(), l.top * ROW_H, MOVE_MS, easeOut);
+}
+
+function drawListArrow(g, x, y) {
+  g.drawLine(x, y, x + 3, y + 3, 1);
+  g.drawLine(x + 3, y + 3, x, y + ARROW_H - 1, 1);
+}
+
+function listDraw(l) {
+  if (l.count <= 0) return;
+  if (l.barY.active() || l.scrollY.active()) animRequestFrame();
+  const scroll = l.scrollY.value();
+  const barTop = l.barY.value() - scroll;
+
+  const c = listCanvas;
+  c.fillScreen(0);
+  c.setTextColor(1);
+  const hasIcons = !!l.items[0].icon;
+
+  const first = idiv(scroll, ROW_H);
+  for (let i = first; i < l.count && i <= first + ROWS; i++) {
+    const it = l.items[i];
+    const y = i * ROW_H - scroll;
+    if (hasIcons && it.icon) drawIcon(c, it.icon, LIST_ICON_X, y + idiv(ROW_H - it.icon.h, 2));
+    c.setCursor(hasIcons ? LIST_TEXT_X_IC : LIST_TEXT_X, y + LIST_TEXT_DY);
+    c.print(it.label);
+    if (it.target) drawListArrow(c, ARROW_X, y + idiv(ROW_H - ARROW_H, 2));
+  }
+
+  for (let yy = Math.max(0, barTop); yy < Math.min(BODY_H, barTop + ROW_H); yy++)
+    for (let xx = 0; xx < LIST_W; xx++)
+      c.drawPixel(xx, yy, c.getPixel(xx, yy) ? 0 : 1);
+  c.drawPixel(0, barTop, 0);
+  c.drawPixel(LIST_W - 1, barTop, 0);
+  c.drawPixel(0, barTop + ROW_H - 1, 0);
+  c.drawPixel(LIST_W - 1, barTop + ROW_H - 1, 0);
+
+  if (l.count > ROWS) {
+    const thumbH = Math.max(4, idiv(BODY_H * ROWS, l.count));
+    const thumbY = idiv((BODY_H - thumbH) * scroll, (l.count - ROWS) * ROW_H);
+    c.drawFastVLine(SCREEN_W - 1, thumbY, thumbH, 1);
+  }
+  display.blitLit(c, 0, BODY_Y);
+}
+
+function listHandle(l, b) {
+  if (l.count <= 0) return false;
+  switch (b) {
+    case BTN.UP:
+      if (l.sel > 0) l.sel--; else if (l.wrap) l.sel = l.count - 1;
+      listMoveTo(l); return true;
+    case BTN.DOWN:
+      if (l.sel < l.count - 1) l.sel++; else if (l.wrap) l.sel = 0;
+      listMoveTo(l); return true;
+    case BTN.CENTRE: {
+      const it = l.items[l.sel];
+      widgetActivate(it.label, it.target, it.onSelect);
+      return true;
+    }
+    default: return false;
+  }
+}
+
+
+// =====================================================================================
+// Prototypes
+// =====================================================================================
+
+// Wording marked "firmware" is what the remote says today; the others are examples.
+const MESSAGES = [
+  { pick: "Can't reach Home Assistant", icon: "warn", title: "Can't connect", text: "Couldn't reach Home Assistant at that address.", buttons: ["Retry", "Close"] },   // firmware
+  { pick: "No Wi-Fi", icon: "wifi", title: "No Wi-Fi", text: "No Wi-Fi.", buttons: ["Retry", "Close"] },                                                                // firmware
+  { pick: "No Spotify device", icon: "warn", title: "Spotify", text: "No Spotify device. Open Spotify on a phone or speaker.", buttons: ["Retry", "Close"] },            // firmware
+  { pick: "No groups (longest text)", icon: "warn", title: "No groups", text: "No groups in Home Assistant. Make one under Settings > Helpers.", buttons: ["OK"] },      // firmware
+  { pick: "Low battery", icon: "battery", title: "Low battery", text: "Battery at 10%. Plug in soon.", buttons: ["OK"], battery: 10 },
+  { pick: "Success", icon: "ok", title: "Connected", text: "Connected to HomeWiFi.", buttons: ["OK"] },
+  { pick: "Question", icon: "ask", title: "All lights", text: "Turn off every light?", buttons: ["No", "Yes"] },
+];
+let msg = MESSAGES[0], hold = true;
+
+// ---------------------------------------------------------------- shared pieces
+function wrap(text, cols) {                           // same rule as messageDraw
+  const lines = [];
+  let i = 0;
+  while (i < text.length) {
+    let end = Math.min(text.length, i + cols);
+    if (end < text.length) { const sp = text.lastIndexOf(" ", end); if (sp > i) end = sp; }
+    lines.push(text.substring(i, end));
+    i = end;
+    while (text[i] === " ") i++;
+  }
+  return lines;
+}
+function printAt(g, s, x, y, c = 1) { g.setTextColor(c); g.setCursor(x, y); g.print(s); }
+
+// A row of equal buttons; the selected one is filled, the others are outlined.
+const BTN_H = 11;
+function drawButtons(g, x, y, w, labels, sel) {
+  const gap = 4, bw = idiv(w - gap * (labels.length - 1), labels.length);
+  labels.forEach((s, i) => {
+    const bx = x + i * (bw + gap);
+    if (i === sel) g.fillRoundRect(bx, y, bw, BTN_H, 2, 1); else g.drawRoundRect(bx, y, bw, BTN_H, 2, 1);
+    printAt(g, s, bx + idiv(bw - textWidth(s), 2), y + 2, i === sel ? 0 : 1);
+  });
+}
+
+// Up to `rows` lines of text from line `top`, with a scroll thumb at thumbX if there are more.
+function drawLines(g, lines, top, rows, lineH, y, h, xOf, thumbX) {
+  const shown = lines.slice(top, top + rows), y0 = y + idiv(h - (shown.length * lineH - (lineH - FONT_INK_H)), 2);
+  shown.forEach((s, i) => printAt(g, s, xOf(s), y0 + i * lineH));
+  if (lines.length > rows) {
+    const th = Math.max(4, idiv(h * rows, lines.length));
+    g.drawFastVLine(thumbX, y + idiv((h - th) * top, lines.length - rows), th, 1);
+  }
+}
+const centred = (x, w) => s => x + idiv(w - textWidth(s), 2);
+
+// One font character at 2x, for inside the big icons.
+function bigChar(g, ch, x, y, c) {
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 7; j++)
+      if (FONT[ch.charCodeAt(0) * 5 + i] >> j & 1) g.fillRect(x + i * 2, y + j * 2, 2, 2, c);
+}
+const BIG_ICONS = {                                   // 25 x 25
+  warn: mk(25, 25, (g, x, y) => {
+    g.fillTriangle(x + 12, y + 1, x, y + 23, x + 24, y + 23, 1);
+    g.fillRect(x + 11, y + 9, 3, 7, 0); g.fillRect(x + 11, y + 18, 3, 3, 0);
+  }),
+  ask: mk(25, 25, (g, x, y) => { g.fillCircle(x + 12, y + 12, 12, 1); bigChar(g, "?", x + 8, y + 5, 0); }),
+  ok: mk(25, 25, (g, x, y) => {
+    g.fillCircle(x + 12, y + 12, 12, 1);
+    for (let k = 0; k < 3; k++) { g.drawLine(x + 6, y + 11 + k, x + 10, y + 15 + k, 0); g.drawLine(x + 10, y + 15 + k, x + 18, y + 7 + k, 0); }
+  }),
+  battery: mk(25, 25, (g, x, y) => {
+    g.drawRoundRect(x, y + 6, 22, 13, 2, 1); g.fillRect(x + 22, y + 10, 3, 5, 1); g.fillRect(x + 3, y + 9, 3, 7, 1);
+  }),
+  wifi: mk(25, 25, (g, x, y) => {
+    for (let i = 0; i < 4; i++) g.fillRect(x + 1 + i * 6, y + 18 - i * 5, 4, 5 + i * 5, 1);
+    for (let k = 0; k < 2; k++) { g.drawLine(x + 1 + k, y + 1, x + 8 + k, y + 8, 1); g.drawLine(x + 8 + k, y + 1, x + 1 + k, y + 8, 1); }   // x top left
+  }),
+};
+const SMALL_ICONS = {                                 // 7 px tall, for the yellow band
+  warn: (g, x, y, c) => { g.fillRect(x + 2, y, 2, 4, c); g.fillRect(x + 2, y + 5, 2, 2, c); },
+  wifi: (g, x, y, c) => SMALL_ICONS.warn(g, x, y, c),
+  battery: (g, x, y, c) => SMALL_ICONS.warn(g, x, y, c),
+  ask: (g, x, y, c) => printAt(g, "?", x, y, c),
+  ok: (g, x, y, c) => { for (let k = 0; k < 2; k++) { g.drawLine(x, y + 3 + k, x + 2, y + 5 + k, c); g.drawLine(x + 2, y + 5 + k, x + 6, y + 1 + k, c); } },
+};
+
+// Clear the body to black, leaving the header.
+const clearBody = g => g.fillRect(0, BODY_Y, SCREEN_W, BODY_H, 0);
+
+// ---------------------------------------------------------------- the five designs
+// Each: cols/rows (text that fits), draw(g, s) and, for the timed ones, lifeMs().
+const LINE_H = 9, readMs = () => 2000 + msg.text.length * 50;
+const BAND_X = 11, BAND_W = SCREEN_W - BAND_X - 2, BAND_PX_S = 45, BAND_WAIT = 900;
+const bandOver = () => Math.max(0, textWidth(msg.text) - BAND_W);
+
+const DESIGNS = [
+  { name: "A. Card", cols: 19, rows: 3,
+    note: "A box over the dimmed page, sized to the text. Short messages leave the page showing around it; 3 lines cover nearly all of it. Holds 3 lines of 19 characters, then scrolls.",
+    draw(g, s) {
+      for (let y = BODY_Y; y < SCREEN_H; y++)         // dim: drop every other pixel
+        for (let x = y & 1; x < SCREEN_W; x += 2) g.drawPixel(x, y, 0);
+      const n = Math.min(s.lines.length, 3);
+      const longest = Math.max(...s.lines.map(textWidth));
+      const w = constrain(longest + 13, 92, 126), textH = n * LINE_H - 1, H = textH + 20;
+      const h = Math.max(4, idiv(H * s.t, 256)), x = idiv(SCREEN_W - w, 2);
+      const y = BODY_Y + idiv(BODY_H - h, 2);
+      g.fillRect(x - 1, y - 1, w + 2, h + 2, 0);
+      g.drawRoundRect(x, y, w, h, 3, 1);
+      if (s.t < 256) return;                          // text appears once the box is open
+      drawLines(g, s.lines, s.top, 3, LINE_H, y + 4, textH, centred(x, w), x + w - 3);
+      drawButtons(g, x + 4, y + H - BTN_H - 3, w - 8, msg.buttons, s.sel);
+    } },
+  { name: "B. Full screen", cols: 21, rows: 3,
+    note: "Takes over the display and turns the yellow band solid, so it is the hardest to miss. Has a title and 3 lines of 21 characters. Hides the page, battery and Wi-Fi.",
+    draw(g, s) {
+      g.clearDisplay();
+      g.fillRect(0, 0, idiv(SCREEN_W * s.t, 256), HEADER_H, 1);
+      if (s.t < 256) return;
+      const x = idiv(SCREEN_W - textWidth(msg.title) - 11, 2);
+      SMALL_ICONS[msg.icon](g, x, 5, 0);
+      printAt(g, msg.title, x + 11, 5, 0);
+      drawLines(g, s.lines, s.top, 3, 10, BODY_Y + 3, 29, centred(0, SCREEN_W), SCREEN_W - 1);
+      drawButtons(g, 2, SCREEN_H - BTN_H - 1, SCREEN_W - 4, msg.buttons, s.sel);
+    } },
+  { name: "C. Icon", cols: 15, rows: 3,
+    note: "Replaces the page body and keeps the header. The icon tells an error from a question or a success at a glance, but leaves only 15 characters a line, so long messages scroll.",
+    draw(g, s) {
+      clearBody(g);
+      drawIconAnim(g, BIG_ICONS[msg.icon], 3, BODY_Y + 4, s.iconAnim);
+      drawLines(g, s.lines, s.top, 3, 10, BODY_Y + 3, 29, () => 34, SCREEN_W - 1);
+      drawButtons(g, 2, SCREEN_H - BTN_H - 1, SCREEN_W - 4, msg.buttons, s.sel);
+    } },
+  { name: "D. Toast", cols: 20, rows: 4, lifeMs: readMs,
+    note: "Slides up from the bottom and leaves by itself; the line along its bottom edge is the time left. The page still takes button presses, and Back dismisses it early. It has no buttons.",
+    draw(g, s) {
+      const h = s.lines.length * LINE_H + 8, y = SCREEN_H - idiv(h * s.t, 256);
+      g.fillRect(0, y - 2, SCREEN_W, h + 2, 0);
+      g.fillRoundRect(0, y, SCREEN_W, h, 2, 1);
+      s.lines.forEach((l, i) => printAt(g, l, 4, y + 3 + i * LINE_H, 0));
+      const left = hold ? 1 : constrain(1 - s.age() / readMs(), 0, 1);
+      g.drawFastHLine(4, y + h - 3, Math.round((SCREEN_W - 8) * left), 0);
+    } },
+  { name: "E. Header banner", cols: 999, rows: 1,
+    lifeMs: () => bandOver() ? BAND_WAIT * 2 + bandOver() * 1000 / BAND_PX_S : readMs(),
+    note: "Drops over the yellow band and leaves by itself. The whole page stays visible and usable. Longer messages scroll sideways once, so they take the longest to read. It has no buttons.",
+    draw(g, s) {
+      const y = idiv(HEADER_H * s.t, 256) - HEADER_H, over = bandOver();
+      g.fillRect(0, 0, SCREEN_W, y + HEADER_H, 1);
+      const life = this.lifeMs(), age = hold ? s.age() % life : s.age();
+      const off = constrain(Math.floor((age - BAND_WAIT) * BAND_PX_S / 1000), 0, over);
+      const c = new Gfx(BAND_W, FONT_H);
+      printAt(c, msg.text, -off, 0);
+      SMALL_ICONS[msg.icon](g, 2, y + 5, 0);
+      g.blitLit(c, BAND_X, y + 5, 0);
+    } },
+];
+
+// ---------------------------------------------------------------- one screen per design
+const GROUPS = ["All", "Bedroom", "Garden", "Hallway", "Kitchen", "Living Room", "Office"].map(label => ({ label }));
+const OPEN_MS = 180, SCALE = 4;
+const COLOR_OFF = "#050709", COLOR_HEADER = "#ffd23c", COLOR_BODY = "#43b8ff";
+
+class Screen {
+  constructor(design) {
+    this.d = design;
+    this.g = new Gfx(SCREEN_W, SCREEN_H, true);
+    this.list = makeList(GROUPS, GROUPS.length);
+    this.tween = new Tween();
+    this.iconAnim = new Anim();
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = `<h2>${design.name}</h2><div class="bezel"><canvas width="512" height="256"></canvas></div><p class="state" role="status"></p><p>${design.note}</p>`;
+    document.getElementById("grid").append(el);
+    this.ctx = el.querySelector("canvas").getContext("2d");
+    this.stateEl = el.querySelector(".state");
+  }
+  say(s) { if (this.stateEl.textContent !== s) this.stateEl.textContent = s; }
+  age() { return millis() - this.openedAt; }
+  show() {
+    this.sel = 0; this.top = 0;
+    this.lines = wrap(msg.text, this.d.cols);
+    this.closing = false;
+    this.open = !(this.d.lifeMs && msg.icon === "ask");
+    if (!this.open) return this.say("Can't show a question: no buttons to answer with.");
+    this.openedAt = millis();
+    this.tween.run(0, 256, OPEN_MS, easeOut);
+    this.iconAnim.pop();
+    this.say(this.d.lifeMs ? "Showing. The page still works." : "Waiting for a button.");
+  }
+  close(why) {
+    this.closing = true;
+    this.tween.run(256, 0, this.d.name.startsWith("C") ? 0 : 120, easeOut);
+    this.say(why);
+  }
+  press(b) {
+    const modal = this.open && !this.closing;
+    if (modal && b === BTN.BACK) return this.close("Dismissed with Back.");
+    if (!modal || this.d.lifeMs) { if (b === BTN.UP || b === BTN.DOWN) listHandle(this.list, b); return; }
+    const last = Math.max(0, this.lines.length - this.d.rows);
+    if (b === BTN.LEFT) this.sel = Math.max(0, this.sel - 1);
+    if (b === BTN.RIGHT) this.sel = Math.min(msg.buttons.length - 1, this.sel + 1);
+    if (b === BTN.UP) this.top = Math.max(0, this.top - 1);
+    if (b === BTN.DOWN) this.top = Math.min(last, this.top + 1);
+    if (b === BTN.CENTRE) this.close(`"${msg.buttons[this.sel]}" chosen.`);
+  }
+  render() {
+    const g = display = this.g;
+    if (this.open && !this.closing && this.d.lifeMs && !hold && this.age() > this.d.lifeMs()) this.close("Timed out.");
+    if (this.closing && !this.tween.active()) this.open = this.closing = false;
+    uiStatus.wifiBars = msg.icon === "wifi" ? 0 : 3;
+    uiStatus.batteryPct = msg.battery || 80;
+    g.clearDisplay();
+    drawHeader("Home Assistant", true);
+    listDraw(this.list);
+    if (this.open) { this.t = this.tween.value(); this.d.draw(g, this); }
+    this.paint();
+  }
+  paint() {
+    const c = this.ctx;
+    c.fillStyle = COLOR_OFF;
+    c.fillRect(0, 0, 512, 256);
+    for (let y = 0; y < SCREEN_H; y++) {
+      c.fillStyle = y < HEADER_H ? COLOR_HEADER : COLOR_BODY;
+      for (let x = 0; x < SCREEN_W; x++)
+        if (this.g.buf[y * SCREEN_W + x]) c.fillRect(x * SCALE, y * SCALE, SCALE - 1, SCALE - 1);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- controls
+const $ = id => document.getElementById(id);
+const screens = DESIGNS.map(d => new Screen(d));
+const showAll = () => screens.forEach(s => s.show());
+const pressAll = b => screens.forEach(s => s.press(b));
+
+MESSAGES.forEach((m, i) => $("msg").add(new Option(m.pick, i)));
+$("msg").addEventListener("change", e => { msg = MESSAGES[e.target.value]; e.target.blur(); showAll(); });
+$("show").addEventListener("click", e => { e.target.blur(); showAll(); });
+$("hold").addEventListener("change", e => { hold = e.target.checked; e.target.blur(); showAll(); });
+document.querySelectorAll("[data-btn]").forEach(el => el.addEventListener("click", () => pressAll(BTN[el.dataset.btn])));
+const KEYS = { ArrowUp: BTN.UP, ArrowDown: BTN.DOWN, ArrowLeft: BTN.LEFT, ArrowRight: BTN.RIGHT, Enter: BTN.CENTRE, Backspace: BTN.BACK, Escape: BTN.BACK };
+addEventListener("keydown", e => {
+  if (!(e.key in KEYS) || e.target.closest("select, button, input")) return;   // let focused controls work normally
+  e.preventDefault();
+  pressAll(KEYS[e.key]);
+});
+
+// #3 in the address opens message 3.
+const start = parseInt(location.hash.slice(1)) - 1;
+if (MESSAGES[start]) { msg = MESSAGES[start]; $("msg").value = start; }
+showAll();
+let last = 0;
+(function tick(now) {
+  if (now - last >= 33) { last = now; screens.forEach(s => s.render()); }     // ~30 fps, as on the device
+  requestAnimationFrame(tick);
+})(performance.now());
+</script>
+</body>
+</html>

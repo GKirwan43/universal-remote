@@ -1,21 +1,20 @@
 #include "ui/pages/ha_page.h"
 #include "ui/widgets/list.h"
 #include "ui/widgets/loader.h"
-#include "ui/widgets/message.h"
-#include "ui/layout.h"
+#include "ui/widgets/modal.h"
 #include "ui/anim/anim.h"
-#include "drivers/display.h"
 #include "drivers/sound.h"
 #include "net/ha_client.h"
 #include "net/wifi_mgr.h"
 #include <vector>
 
+static constexpr uint32_t WAIT_CHECK_MS = 1000;   // while waiting for Wi-Fi or setup
+
 enum class Job : uint8_t { None, Loading, Toggling };
 
-static bool configured;                   // checked on entry and on each press (not per frame: NVS read)
 static Job job;                           // what we're waiting on HA for
+static bool waiting;                      // can't load yet (not set up / no Wi-Fi): goes as soon as it can
 static bool loadPending;                  // a toggle was still running when the page opened
-static String message;                    // shown instead of the list (error / no groups)
 static std::vector<HaGroup> groups;
 static std::vector<ListItem> rows;        // labels point into `groups`
 static String allIds;                     // every group, comma separated
@@ -23,14 +22,16 @@ static List list = {nullptr, 0};
 
 static void load()
 {
-  message = "";
-  if (!configured)
-    return;
-  if (!wifiConnected())
+  const char *why = !haConfigured()  ? "Home Assistant not set up. Set it up in the web app."
+                    : !wifiConnected() ? "No Wi-Fi."
+                                       : nullptr;
+  waiting = why != nullptr;
+  if (waiting)
   {
-    message = "No Wi-Fi.";
+    modalShow(why, true);
     return;
   }
+  modalClear();
   job = Job::Loading;
   loadPending = !haGroupsStart();
 }
@@ -38,6 +39,11 @@ static void load()
 static void loaded()
 {
   groups = haGroups();
+  if (groups.empty())
+  {
+    modalShow("No groups in Home Assistant. Make one under Settings > Helpers.", true);
+    return;
+  }
   rows.clear();
   allIds = "";
   rows.push_back({"All"});
@@ -49,15 +55,13 @@ static void loaded()
   list.items = rows.data();
   list.count = rows.size();
   listReset(list);
-  if (groups.empty())
-    message = "No groups in Home Assistant. Make one under Settings > Helpers.";
 }
 
 static void toggleSelected()
 {
   const String &ids = list.sel == 0 ? allIds : groups[list.sel - 1].id;
   if (!wifiConnected())
-    message = "No Wi-Fi.";
+    modalShow("No Wi-Fi.");
   else if (haToggleStart(ids))
     job = Job::Toggling;
 }
@@ -65,6 +69,12 @@ static void toggleSelected()
 // Called every frame: picks up the answer to whatever we asked HA.
 static void poll()
 {
+  if (waiting)
+  {
+    load();
+    animRequestFrameIn(waiting ? WAIT_CHECK_MS : 0);
+    return;
+  }
   if (job == Job::None)
     return;
   const HaJob s = haJobState();
@@ -82,7 +92,7 @@ static void poll()
   }
   else if (s == HaJob::Failed)
   {
-    message = haJobError();
+    modalShow(haJobError(), was == Job::Loading);   // nothing to show without the groups
     if (was == Job::Toggling)
       soundTone(220, 150);
   }
@@ -95,35 +105,16 @@ static void poll()
 static void draw()
 {
   poll();
-  if (!configured)
-    messageDraw("Home Assistant not set up. Set it up in the web app.");
-  else if (job != Job::None)              // loading the groups or waiting on a toggle
+  if (job != Job::None)              // loading the groups or waiting on a toggle
     loaderDraw("Loading...");
-  else if (message.length())
-    messageDraw(message);
   else
     listDraw(list);
 }
 
 static void onButton(Button b)
 {
-  if (!configured)
-  {
-    configured = haConfigured();          // may have been set up on the website meanwhile
-    if (configured)
-      load();
-    return;
-  }
   if (job != Job::None)                   // one request at a time
     return;
-  if (message.length())                   // Centre retries, anything else just dismisses
-  {
-    if (b == BTN_CENTRE || list.count == 0)
-      load();
-    else
-      message = "";
-    return;
-  }
   if (b == BTN_CENTRE)
     toggleSelected();
   else
@@ -132,7 +123,7 @@ static void onButton(Button b)
 
 static void onEnter()
 {
-  configured = haConfigured();
+  job = Job::None;                        // an answer still on its way from last time is ignored
   list.count = 0;
   load();
 }

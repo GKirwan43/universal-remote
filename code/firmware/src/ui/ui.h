@@ -10,7 +10,7 @@ void uiSetRoot(const Page *p);      // clear the stack and show p
 void uiPush(const Page *p);         // open a sub-page
 void uiPop();                       // return to the previous page (no-op at the root)
 const Page *uiPage();               // page currently on top
-void uiRender();                    // clear, draw header + current page, push to screen
-void uiHandle(Button b);            // BTN_BACK pops; everything else goes to the current page
+void uiRender();                    // clear, draw header + current page + modal, push to screen
+void uiHandle(Button b);            // an open modal gets every button; else BTN_BACK pops, the rest go to the page
 bool uiAnimating();                 // last render had something moving: call uiRender() again
 bool uiWakeDue();                   // a later redraw the last render asked for is due: call uiRender()

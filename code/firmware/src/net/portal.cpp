@@ -3,7 +3,7 @@
 #include "net/auth.h"
 #include "net/wifi_mgr.h"
 #include "net/ha_client.h"
-#include "net/spotify_client.h"
+#include "net/spotify/spotify_auth.h"
 #include "config/version.h"
 #include "store/settings_store.h"
 #include <WiFi.h>

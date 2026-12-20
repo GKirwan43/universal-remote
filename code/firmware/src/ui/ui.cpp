@@ -2,6 +2,7 @@
 #include "ui/header.h"
 #include "drivers/display.h"
 #include "ui/anim/anim.h"
+#include "ui/widgets/modal.h"
 
 UiStatus uiStatus;
 
@@ -21,6 +22,7 @@ void uiBegin() { displayBegin(); }
 
 void uiSetRoot(const Page *p)
 {
+  modalClear();
   stack[0] = p;
   depth = 1;
   enter(p);
@@ -53,11 +55,18 @@ void uiRender()
       drawHeader(p->name, depth > 1);
     p->draw();
   }
+  modalDraw();
   d.display();
 }
 
 void uiHandle(Button b)
 {
+  if (modalOpen())
+  {
+    if (modalHandle(b))
+      uiPop();
+    return;
+  }
   if (b == BTN_BACK && depth > 1)
   {
     uiPop();

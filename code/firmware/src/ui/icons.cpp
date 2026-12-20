@@ -112,14 +112,29 @@ static void drawPower(Adafruit_GFX &g, int x, int y, int)  // power symbol
   g.fillRect(x + 15, y + 1, 3, 15, W);
 }
 
-static void drawMusic(Adafruit_GFX &g, int x, int y, int)  // two eighth notes joined by a beam
+// Spotify logo: a disc with three arcs cut out, widest on top. Each arc is drawn a column at a time;
+// its end columns are 1 px thinner.
+static void drawSpotifyLogo(Adafruit_GFX &g, int x, int y, int)
 {
-  g.fillCircle(x + 9, y + 25, 5, W);
-  g.fillRect(x + 13, y + 5, 2, 20, W);
-  g.fillCircle(x + 24, y + 21, 5, W);
-  g.fillRect(x + 28, y + 2, 2, 19, W);
-  for (int d = 0; d < 5; d++)
-    g.drawLine(x + 13, y + 5 + d, x + 29, y + 2 + d, W);
+  static constexpr struct { int top, radius, thick, halfW; } ARCS[] = {{9, 22, 3, 10}, {15, 20, 3, 8}, {21, 18, 2, 6}};
+  g.fillCircle(x + 16, y + 16, 15, W);
+  for (const auto &a : ARCS)
+    for (int dx = -a.halfW; dx <= a.halfW; dx++)
+    {
+      const int end = abs(dx) == a.halfW ? 1 : 0;
+      g.drawFastVLine(x + 16 + dx, y + a.top + (int)roundf(dx * dx / (2.0f * a.radius)) + end, a.thick - end, K);
+    }
+}
+
+static void drawGames(Adafruit_GFX &g, int x, int y, int)  // gamepad: body, two grips, d-pad and buttons cut out
+{
+  g.fillRoundRect(x + 1, y + 7, 30, 15, 7, W);
+  g.fillCircle(x + 6, y + 21, 5, W);
+  g.fillCircle(x + 25, y + 21, 5, W);
+  g.fillRect(x + 5, y + 13, 8, 2, K);
+  g.fillRect(x + 8, y + 10, 2, 8, K);
+  g.fillRect(x + 20, y + 15, 3, 3, K);
+  g.fillRect(x + 24, y + 11, 3, 3, K);
 }
 
 const Icon ICON_LIGHTS   = makeIcon(32, 32, drawLights);
@@ -133,66 +148,53 @@ const Icon ICON_LOCKS    = makeIcon(32, 32, drawLocks);
 const Icon ICON_FANS     = makeIcon(32, 32, drawFans);
 const Icon ICON_CAMERAS  = makeIcon(32, 32, drawCameras);
 const Icon ICON_POWER    = makeIcon(32, 32, drawPower);
-const Icon ICON_MUSIC    = makeIcon(32, 32, drawMusic);
+const Icon ICON_SPOTIFY  = makeIcon(32, 32, drawSpotifyLogo);
+const Icon ICON_GAMES    = makeIcon(32, 32, drawGames);
 
 // ============================ Playback ============================
 
-static void drawSmPlay(Adafruit_GFX &g, int x, int y, int) { g.fillTriangle(x, y, x, y + 6, x + 3, y + 3, W); }
-
-static void drawSmPause(Adafruit_GFX &g, int x, int y, int)
+static void drawPlay(Adafruit_GFX &g, int x, int y, int)
 {
-  g.fillRect(x, y, 2, 7, W);
-  g.fillRect(x + 3, y, 2, 7, W);
-}
-
-static void drawPlay(Adafruit_GFX &g, int x, int y, int)   // two triangles: a 2 px tip, symmetric
-{
-  g.fillTriangle(x + 2, y, x + 2, y + 13, x + 12, y + 6, W);
-  g.fillTriangle(x + 2, y, x + 2, y + 13, x + 12, y + 7, W);
+  g.fillTriangle(x + 2, y, x + 2, y + 10, x + 10, y + 5, W);
 }
 
 static void drawPause(Adafruit_GFX &g, int x, int y, int)
 {
-  g.fillRect(x + 2, y, 4, 14, W);
-  g.fillRect(x + 8, y, 4, 14, W);
+  g.fillRect(x + 2, y, 3, 11, W);
+  g.fillRect(x + 7, y, 3, 11, W);
 }
 
-const Icon ICON_SM_PLAY  = makeIcon(4, 7, drawSmPlay);
-const Icon ICON_SM_PAUSE = makeIcon(5, 7, drawSmPause);
-const Icon ICON_PLAY     = makeIcon(14, 14, drawPlay);
-const Icon ICON_PAUSE    = makeIcon(14, 14, drawPause);
+// "<" or ">", 2 px thick, ARM + 2 px wide and 2 * ARM + 1 tall.
+template <int ARM, bool RIGHT>
+static void drawChevron(Adafruit_GFX &g, int x, int y, int)
+{
+  const int tip = x + (RIGHT ? ARM : 0), open = x + (RIGHT ? 0 : ARM);
+  for (int k = 0; k < 2; k++)
+  {
+    g.drawLine(open + k, y, tip + k, y + ARM, W);
+    g.drawLine(tip + k, y + ARM, open + k, y + 2 * ARM, W);
+  }
+}
+
+const Icon ICON_PLAY     = makeIcon(12, 11, drawPlay);
+const Icon ICON_PAUSE    = makeIcon(12, 11, drawPause);
+const Icon ICON_PREV     = makeIcon(6, 9, drawChevron<4, false>);
+const Icon ICON_NEXT     = makeIcon(6, 9, drawChevron<4, true>);
 
 // ============================ Arrows ============================
 
-// 2 px thick chevrons, 7 x 11.
-static void drawChevronLeft(Adafruit_GFX &g, int x, int y, int)
-{
-  for (int k = 0; k < 2; k++)
-  {
-    g.drawLine(x + 5 + k, y, x + k, y + 5, W);
-    g.drawLine(x + k, y + 5, x + 5 + k, y + 10, W);
-  }
-}
-
-static void drawChevronRight(Adafruit_GFX &g, int x, int y, int)
-{
-  for (int k = 0; k < 2; k++)
-  {
-    g.drawLine(x + k, y, x + 5 + k, y + 5, W);
-    g.drawLine(x + 5 + k, y + 5, x + k, y + 10, W);
-  }
-}
-
-const Icon ICON_CHEVRON_LEFT  = makeIcon(7, 11, drawChevronLeft);
-const Icon ICON_CHEVRON_RIGHT = makeIcon(7, 11, drawChevronRight);
+const Icon ICON_CHEVRON_LEFT  = makeIcon(7, 11, drawChevron<5, false>);
+const Icon ICON_CHEVRON_RIGHT = makeIcon(7, 11, drawChevron<5, true>);
 
 // ============================ List icons (8 x 8 bitmaps) ============================
 
 static const uint8_t SM_WIFI[] = {0x00, 0x3C, 0x42, 0x99, 0x24, 0x08, 0x00, 0x00};
 static const uint8_t SM_INFO[] = {0x30, 0x30, 0x00, 0x30, 0x30, 0x30, 0x30, 0x30};
+static const uint8_t SM_SNAKE[] = {0x00, 0x07, 0x77, 0x54, 0x54, 0x54, 0xDC, 0x00};
 
 const Icon ICON_SM_WIFI = makeBitmapIcon(8, 8, SM_WIFI);
 const Icon ICON_SM_INFO = makeBitmapIcon(8, 8, SM_INFO);
+const Icon ICON_SM_SNAKE = makeBitmapIcon(8, 8, SM_SNAKE);
 
 // ============================ Header ============================
 

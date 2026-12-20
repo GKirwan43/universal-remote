@@ -111,6 +111,24 @@ void storeClearSpotify()
   p.end();
 }
 
+int storeGetSnakeBest()
+{
+  Preferences p;
+  if (!openRead(p))
+    return 0;
+  const int best = p.getInt("snake_best", 0);
+  p.end();
+  return best;
+}
+
+void storeSetSnakeBest(int score)
+{
+  Preferences p;
+  p.begin(NS, false);
+  p.putInt("snake_best", score);
+  p.end();
+}
+
 static int8_t setupDone = -1;   // -1 = not read from flash yet
 
 bool storeSetupDone()

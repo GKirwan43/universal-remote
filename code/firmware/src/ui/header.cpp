@@ -1,6 +1,7 @@
 #include "ui/header.h"
 #include "ui/status.h"
 #include "ui/layout.h"
+#include "ui/text.h"
 #include "drivers/display.h"
 #include "ui/icons.h"
 #include <string.h>
@@ -10,12 +11,7 @@ static constexpr int BACK_GAP = 4;                         // px between "<" and
 
 void drawHeaderTitle(const char *pageName)
 {
-  auto &d = display();
-  d.setTextSize(1);
-  d.setTextColor(SSD1306_WHITE);
-  d.setTextWrap(false);
-  d.setCursor((SCREEN_W - textWidth(pageName)) / 2, (HEADER_H - FONT_INK_H + 1) / 2);   // rounds down-screen
-  d.print(pageName);
+  printCentred(pageName, (HEADER_H - FONT_INK_H + 1) / 2);   // rounds down-screen
 }
 
 void drawHeader(const char *pageName, bool canGoBack)
