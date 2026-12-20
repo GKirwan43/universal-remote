@@ -191,10 +191,12 @@ const Icon ICON_CHEVRON_RIGHT = makeIcon(7, 11, drawChevron<5, true>);
 static const uint8_t SM_WIFI[] = {0x00, 0x3C, 0x42, 0x99, 0x24, 0x08, 0x00, 0x00};
 static const uint8_t SM_INFO[] = {0x30, 0x30, 0x00, 0x30, 0x30, 0x30, 0x30, 0x30};
 static const uint8_t SM_SNAKE[] = {0x00, 0x07, 0x77, 0x54, 0x54, 0x54, 0xDC, 0x00};
+static const uint8_t SM_BIRD[] = {0x00, 0x3C, 0x7A, 0xFE, 0x8F, 0x7C, 0x38, 0x00};
 
 const Icon ICON_SM_WIFI = makeBitmapIcon(8, 8, SM_WIFI);
 const Icon ICON_SM_INFO = makeBitmapIcon(8, 8, SM_INFO);
 const Icon ICON_SM_SNAKE = makeBitmapIcon(8, 8, SM_SNAKE);
+const Icon ICON_SM_BIRD = makeBitmapIcon(8, 8, SM_BIRD);
 
 // ============================ Header ============================
 

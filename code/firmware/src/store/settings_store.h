@@ -31,8 +31,10 @@ void storeSetSpotify(const String &clientId, const String &refreshToken, const S
 void storeClearSpotify();                            // disconnect (keeps nothing)
 
 // ---- Games ----
-int storeGetSnakeBest();                             // best score, 0 if never played
-void storeSetSnakeBest(int score);
+constexpr char BEST_SNAKE[]  = "snake_best";         // one flash key per game (at most 15 characters)
+constexpr char BEST_FLAPPY[] = "flappy_best";
+int storeGetBest(const char *game);                  // best score, 0 if never played
+void storeSetBest(const char *game, int score);
 
 // ---- First-time setup ----
 bool storeSetupDone();                               // set when the first Wi-Fi connects (cheap: cached)

@@ -15,9 +15,10 @@ const wifiApSsid = () => sim.apSsid;
 const wifiDisconnect = () => { sim.wifiConnected = false; syncControls(); };
 const wifiReconnect = () => { sim.wifiConnected = true; syncControls(); };
 const storeSetupDone = () => sim.setupDone;
-// Best score: kept in the browser, if it allows that.
-const storeGetSnakeBest = () => { try { return +localStorage.getItem("snake_best") || 0; } catch (e) { return 0; } };
-const storeSetSnakeBest = n => { try { localStorage.setItem("snake_best", n); } catch (e) { /* not kept */ } };
+// Best scores: kept in the browser, if it allows that.
+const BEST_SNAKE = "snake_best", BEST_FLAPPY = "flappy_best";
+const storeGetBest = game => { try { return +localStorage.getItem(game) || 0; } catch (e) { return 0; } };
+const storeSetBest = (game, n) => { try { localStorage.setItem(game, n); } catch (e) { /* not kept */ } };
 
 // Buzzer: a square wave through Web Audio (starts once the page has had a key press / click).
 let audio = null;

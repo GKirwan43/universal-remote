@@ -5,6 +5,7 @@ class SnakeGame {
   static COLS = 20;
   static ROWS = 7;
   static CELLS = SnakeGame.COLS * SnakeGame.ROWS;
+  score = 0;
 
   // body[0] = head; body[len] = where the tail was before the last step.
   reset() {

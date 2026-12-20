@@ -66,6 +66,7 @@ extern const Icon ICON_CHEVRON_RIGHT;
 extern const Icon ICON_SM_WIFI;
 extern const Icon ICON_SM_INFO;
 extern const Icon ICON_SM_SNAKE;
+extern const Icon ICON_SM_BIRD;
 
 // ---- Header ----
 extern const Icon ICON_BACK;                // 5 x 7, "<" shown when Back is available

@@ -111,21 +111,21 @@ void storeClearSpotify()
   p.end();
 }
 
-int storeGetSnakeBest()
+int storeGetBest(const char *game)
 {
   Preferences p;
   if (!openRead(p))
     return 0;
-  const int best = p.getInt("snake_best", 0);
+  const int best = p.getInt(game, 0);
   p.end();
   return best;
 }
 
-void storeSetSnakeBest(int score)
+void storeSetBest(const char *game, int score)
 {
   Preferences p;
   p.begin(NS, false);
-  p.putInt("snake_best", score);
+  p.putInt(game, score);
   p.end();
 }
 

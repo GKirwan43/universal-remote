@@ -11,7 +11,7 @@ const snakePage = (() => {
   function saveBest() {
     if (game.score <= best) return;
     best = game.score;
-    storeSetSnakeBest(best);
+    storeSetBest(BEST_SNAKE, best);
   }
 
   function step() {
@@ -41,29 +41,17 @@ const snakePage = (() => {
   }
 
   // ---- drawing
-  // 3 x 5 glyphs for the score, smaller than the normal font. One octal digit per row, top row first.
-  const TINY_SCORE = [0o34216, 0o03443, 0o02552, 0o03444, 0o03563, 0o02020];   // "Score:"
-  const TINY_DIGIT = [0o75557, 0o26227, 0o71747, 0o71717, 0o55711, 0o74717, 0o74757, 0o71111, 0o75757, 0o75717];
-  const TINY_W = 4, TINY_H = 5;                       // width includes 1 px of trailing space
-
-  function drawTiny(glyph, x, y) {
-    for (let i = 0; i < 15; i++)
-      if (glyph & (1 << (14 - i))) display.drawPixel(x + i % 3, y + idiv(i, 3), 1);
-  }
   // Is cell `c` under (or touching) a score `w` px wide at `x`, along the top of the field?
   function underScore(c, x, w) {
     const cx = FIELD_X + c.x * CELL;
-    return c.y * CELL <= TINY_H && cx + INK >= x && cx <= x + w;
+    return c.y * CELL <= GAME_SCORE_H && cx + INK >= x && cx <= x + w;
   }
   // Top centre; top right, then top left, while the snake or the food is there; hidden if all are taken.
   function drawScore() {
-    const digits = String(game.score), label = TINY_SCORE.length + 1;   // and a space
-    const w = (label + digits.length) * TINY_W - 1;
+    const w = gameScoreWidth(game.score);
     const x = [idiv(SCREEN_W - w, 2), FIELD_X + FIELD_W - w, FIELD_X]
       .find(x => ![game.food, ...game.body].some(c => underScore(c, x, w)));
-    if (x === undefined) return;
-    TINY_SCORE.forEach((g, i) => drawTiny(g, x + i * TINY_W, FIELD_Y));
-    [...digits].forEach((c, i) => drawTiny(TINY_DIGIT[+c], x + (label + i) * TINY_W, FIELD_Y));
+    if (x !== undefined) gameScoreDraw(game.score, x, FIELD_Y);
   }
 
   // `px` of the way from a cell to the one next to it.
@@ -114,7 +102,7 @@ const snakePage = (() => {
       else if (b === BTN.RIGHT) game.turn(1, 0);
     },
     onEnter() {
-      best = storeGetSnakeBest();
+      best = storeGetBest(BEST_SNAKE);
       saveBest();                                     // last visit may have been left mid-game with Back
       game.reset();
       state = "Ready";

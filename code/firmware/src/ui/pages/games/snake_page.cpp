@@ -2,7 +2,6 @@
 #include "ui/pages/games/snake_game.h"
 #include "ui/pages/games/game_screens.h"
 #include "ui/layout.h"
-#include "ui/widgets/widget.h"
 #include "ui/widgets/modal.h"
 #include "ui/anim/anim.h"
 #include "drivers/display.h"
@@ -36,7 +35,7 @@ static void saveBest()
   if (game.score <= best)
     return;
   best = game.score;
-  storeSetSnakeBest(best);
+  storeSetBest(BEST_SNAKE, best);
 }
 
 static void step()
@@ -77,33 +76,18 @@ static void run()
 
 // ============================ Drawing ============================
 
-// 3 x 5 glyphs for the score, smaller than the normal font. One octal digit per row, top row first.
-static constexpr uint16_t TINY_SCORE[] = {034216, 003443, 002552, 003444, 003563, 002020};   // "Score:"
-static constexpr uint16_t TINY_DIGIT[] = {075557, 026227, 071747, 071717, 055711,
-                                          074717, 074757, 071111, 075757, 075717};
-static constexpr int TINY_W = 4, TINY_H = 5;             // width includes 1 px of trailing space
-
-static void drawTiny(uint16_t glyph, int x, int y)
-{
-  for (int i = 0; i < 15; i++)
-    if (glyph & (1 << (14 - i)))
-      display().drawPixel(x + i % 3, y + i / 3, SSD1306_WHITE);
-}
-
 // Is cell `c` under (or touching) a score `w` px wide at `x`, along the top of the field?
 static bool underScore(const Cell &c, int x, int w)
 {
   const int cx = FIELD_X + c.x * CELL;
-  return c.y * CELL <= TINY_H && cx + INK >= x && cx <= x + w;
+  return c.y * CELL <= GAME_SCORE_H && cx + INK >= x && cx <= x + w;
 }
 
 // "Score: 12" over the field, top centre. Moves to the top right, then the top left, while the snake or
 // the food is there, and hides if all three are taken, so it never covers anything.
 static void drawScore()
 {
-  const String digits(game.score);
-  const int label = ITEM_COUNT(TINY_SCORE) + 1;          // and a space
-  const int w = (label + (int)digits.length()) * TINY_W - 1;
+  const int w = gameScoreWidth(game.score);
   for (int x : {(SCREEN_W - w) / 2, FIELD_X + FIELD_W - w, FIELD_X})
   {
     bool taken = underScore(game.food, x, w);
@@ -111,10 +95,7 @@ static void drawScore()
       taken = underScore(game.body[i], x, w);
     if (taken)
       continue;
-    for (int i = 0; i < ITEM_COUNT(TINY_SCORE); i++)
-      drawTiny(TINY_SCORE[i], x + i * TINY_W, FIELD_Y);
-    for (int i = 0; i < (int)digits.length(); i++)
-      drawTiny(TINY_DIGIT[digits[i] - '0'], x + (label + i) * TINY_W, FIELD_Y);
+    gameScoreDraw(game.score, x, FIELD_Y);
     return;
   }
 }
@@ -200,7 +181,7 @@ static void onButton(Button b)
 
 static void onEnter()
 {
-  best = storeGetSnakeBest();
+  best = storeGetBest(BEST_SNAKE);
   saveBest();                             // last visit may have been left mid-game with Back
   game.reset();
   state = State::Ready;
