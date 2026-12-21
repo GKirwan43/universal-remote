@@ -129,6 +129,27 @@ void storeSetBest(const char *game, int score)
   p.end();
 }
 
+String storeGetUpdate()
+{
+  Preferences p;
+  if (!openRead(p))
+    return "";
+  const String version = p.isKey("update") ? p.getString("update", "") : String();
+  p.end();
+  return version;
+}
+
+void storeSetUpdate(const String &version)
+{
+  Preferences p;
+  p.begin(NS, false);
+  if (version.length())
+    p.putString("update", version);
+  else
+    p.remove("update");
+  p.end();
+}
+
 static int8_t setupDone = -1;   // -1 = not read from flash yet
 
 bool storeSetupDone()

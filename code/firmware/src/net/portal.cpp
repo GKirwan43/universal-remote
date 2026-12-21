@@ -3,8 +3,10 @@
 #include "net/auth.h"
 #include "net/wifi_mgr.h"
 #include "net/ha_client.h"
+#include "net/updater.h"
 #include "net/spotify/spotify_auth.h"
 #include "config/version.h"
+#include "drivers/restart.h"
 #include "store/settings_store.h"
 #include <WiFi.h>
 #include <WebServer.h>
@@ -15,10 +17,6 @@
 static WebServer server(80);
 static DNSServer dns;
 static bool dnsOn = false;
-static uint32_t restartAt = 0;   // set after a factory reset: restart once the reply has gone out
-
-// TODO: real update check. Until then the Update page always shows this as available.
-static constexpr const char *LATEST_VERSION_PLACEHOLDER = "0.2.0";
 
 // ---- Helpers ----
 
@@ -93,6 +91,14 @@ static String wifiJson()
   return j + "}";
 }
 
+static String updateJson()
+{
+  static const char *const NAMES[] = {"idle", "checking", "upToDate", "available", "installing", "installed", "failed"};
+  return "{\"installed\":" + jsonStr(FW_VERSION) + ",\"latest\":" + jsonStr(updaterLatest()) +
+         ",\"state\":\"" + NAMES[(int)updaterState()] + "\",\"progress\":" + String(updaterProgress()) +
+         ",\"error\":" + jsonStr(updaterError()) + "}";
+}
+
 static void handleState()
 {
   const bool in = loggedIn();
@@ -109,8 +115,7 @@ static void handleState()
          ",\"ha\":{\"set\":" + jsonBool(haSet) + ",\"url\":" + jsonStr(haUrl) + "}" +
          ",\"spotify\":{\"set\":" + jsonBool(spSet) + ",\"user\":" + jsonStr(spUser) +
          ",\"redirect\":" + jsonStr(SPOTIFY_REDIRECT_URI) + "}" +
-         ",\"update\":{\"installed\":" + jsonStr(FW_VERSION) +
-         ",\"latest\":" + jsonStr(LATEST_VERSION_PLACEHOLDER) + "}";
+         ",\"update\":" + updateJson();
   }
   // Setup just finished. iPhones close the sign-in page when the AP changes channel to match the
   // home network, so a reopened page must show the result without logging in again.
@@ -333,6 +338,24 @@ static void handlePassword()
   sendJson(200, "{\"ok\":true}");
 }
 
+// Updates: POST check or install (the job), then poll GET /api/update. All answer with how it's going.
+static void handleUpdate(void (*job)())
+{
+  if (!requireLogin())
+    return;
+  if (job)
+    job();
+  sendJson(200, updateJson());
+}
+
+static void handleRestart()
+{
+  if (!requireLogin())
+    return;
+  sendJson(200, "{\"ok\":true}");
+  restartDevice();
+}
+
 // Erases everything and restarts into first-time setup.
 static void handleReset()
 {
@@ -341,7 +364,7 @@ static void handleReset()
   storeEraseAll();
   Serial.println("Factory reset");
   sendJson(200, "{\"ok\":true}");
-  restartAt = millis() + 1000;
+  restartDevice();
 }
 
 // Anything else: send the browser to the settings page. This is what makes phones show the
@@ -372,6 +395,10 @@ void portalBegin()
   server.on("/api/spotify/finish", HTTP_POST, handleSpotifyFinish);
   server.on("/api/spotify/forget", HTTP_POST, handleSpotifyForget);
   server.on("/api/password", HTTP_POST, handlePassword);
+  server.on("/api/update", HTTP_GET, [] { handleUpdate(nullptr); });
+  server.on("/api/update/check", HTTP_POST, [] { handleUpdate(updaterCheck); });
+  server.on("/api/update/install", HTTP_POST, [] { handleUpdate(updaterInstall); });
+  server.on("/api/restart", HTTP_POST, handleRestart);
   server.on("/api/reset", HTTP_POST, handleReset);
   server.onNotFound(handleNotFound);
   server.begin();
@@ -393,6 +420,4 @@ void portalUpdate()
   if (dnsOn)
     dns.processNextRequest();
   server.handleClient();
-  if (restartAt && (int32_t)(millis() - restartAt) >= 0)
-    ESP.restart();
 }

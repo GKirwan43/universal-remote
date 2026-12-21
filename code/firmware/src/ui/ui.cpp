@@ -1,7 +1,9 @@
 #include "ui/ui.h"
 #include "ui/header.h"
 #include "drivers/display.h"
+#include "drivers/restart.h"
 #include "ui/anim/anim.h"
+#include "ui/widgets/loader.h"
 #include "ui/widgets/modal.h"
 
 UiStatus uiStatus;
@@ -19,6 +21,25 @@ static void enter(const Page *p)
 }
 
 void uiBegin() { displayBegin(); }
+
+// The one loading screen for starting up and restarting.
+static void renderLoading()
+{
+  auto &d = display();
+  d.clearDisplay();
+  loaderDraw(true);
+  d.display();
+}
+
+void uiLoading(uint32_t ms)
+{
+  const uint32_t from = millis();
+  while (millis() - from < ms)
+  {
+    renderLoading();
+    delay(UI_FRAME_MS);
+  }
+}
 
 void uiSetRoot(const Page *p)
 {
@@ -44,13 +65,16 @@ void uiPop()
 
 void uiRender()
 {
-  auto &d = display();
   animFrameBegin();
+  if (restartPending())                             // whatever asked for it, and whatever page is open
+    return renderLoading();
+  auto &d = display();
   d.clearDisplay();
   if (const Page *p = uiPage())
   {
-    if (p->header == Header::TitleOnly)
-      drawHeaderTitle(p->name);
+    const char *solo = p->soloTitle ? p->soloTitle() : nullptr;
+    if (solo || p->header == Header::TitleOnly)
+      drawHeaderTitle(solo ? solo : p->name);
     else
       drawHeader(p->name, depth > 1 ? &ICON_BACK : nullptr, p->header == Header::Full);
     p->draw();
@@ -61,6 +85,8 @@ void uiRender()
 
 void uiHandle(Button b)
 {
+  if (restartPending())
+    return;
   if (modalOpen())
   {
     if (modalHandle(b))
@@ -79,5 +105,5 @@ void uiHandle(Button b)
       p->onButton(b);
 }
 
-bool uiAnimating() { return animFrameActive(); }
+bool uiAnimating() { return animFrameActive() || restartPending(); }
 bool uiWakeDue() { return animWakeDue(); }

@@ -18,4 +18,5 @@ struct Page
   void (*onEnter)();                // called when the page becomes visible (may be null)
   Header header = Header::Full;
   bool (*onBack)() = nullptr;       // Back was pressed: true = dealt with here, false = leave the page (may be null)
+  const char *(*soloTitle)() = nullptr;   // not null: just this, centred, instead of the header for now (may be null)
 };

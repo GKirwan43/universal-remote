@@ -69,6 +69,17 @@ pio run -e s3_dev -t upload    # ESP32-S3 DevKitC-1, the bench board
 pio run -e c3_xiao -t upload   # XIAO ESP32-C3, the real one
 ```
 
+## Release an update
+
+The remote installs new versions itself, from this repository's GitHub releases (**Settings > Updates**, or the settings website). To publish one, set `FW_VERSION` in `code/firmware/src/config/version.h`, commit, then push a matching tag:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+GitHub Actions builds the firmware for both boards and creates the release.
+
 ## Try the hardware tests
 
 ```bash

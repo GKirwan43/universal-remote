@@ -56,6 +56,8 @@ extern const Icon ICON_CHEVRON_RIGHT;
 // ---- List icons (8 x 8, for ui/widgets/list) ----
 extern const Icon ICON_SM_WIFI;
 extern const Icon ICON_SM_INFO;
+extern const Icon ICON_SM_UPDATE;           // arrow down into a tray
+extern const Icon ICON_SM_POWER;
 extern const Icon ICON_SM_SNAKE;
 extern const Icon ICON_SM_BIRD;
 extern const Icon ICON_SM_SHIP;

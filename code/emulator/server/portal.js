@@ -14,6 +14,8 @@ const sid = req => ((req.headers.cookie || '').match(/sid=([0-9a-f]{32})/) || []
 const loggedIn = req => sessions.has(sid(req));
 const newSession = res => { const t = crypto.randomBytes(16).toString('hex'); sessions.add(t); res.setHeader('Set-Cookie', `sid=${t}; Path=/; HttpOnly; SameSite=Strict`); };
 const derive = (pass, salt) => crypto.pbkdf2Sync(pass, Buffer.from(salt, 'hex'), 10000, 32, 'sha256').toString('hex');
+// The PC has nothing to update: always up to date.
+const UPDATE = { installed: VERSION, latest: VERSION, state: 'upToDate', progress: 0, error: '' };
 const WIFI = { saved: 'PC network (emulator)', ip: '127.0.0.1' };
 
 function sendJson(res, code, obj) {
@@ -29,7 +31,7 @@ const routes = {
       Object.assign(s, { wifi: WIFI, tryError: '',
         ha: { set: !!store.data.ha, url: store.data.ha ? store.data.ha.url : '' },
         spotify: { set: !!store.data.spotify, user: store.data.spotify ? store.data.spotify.user : '', redirect: REDIRECT_URI },
-        update: { installed: VERSION, latest: VERSION } });
+        update: UPDATE });
     sendJson(res, 200, s);
   },
   'POST /api/account': (req, res, a) => {
@@ -105,6 +107,10 @@ const routes = {
     store.save();
     sendJson(res, 200, { ok: true });
   },
+  'GET /api/update': (req, res) => sendJson(res, 200, UPDATE),
+  'POST /api/update/check': (req, res) => sendJson(res, 200, UPDATE),
+  'POST /api/update/install': (req, res) => sendJson(res, 200, UPDATE),
+  'POST /api/restart': (req, res) => sendJson(res, 200, { ok: true }),   // nothing to restart
   'POST /api/reset': (req, res) => {
     store.data = {};
     spotifyForget();   // saves

@@ -1,22 +1,26 @@
 #include <Arduino.h>
 #include "drivers/buttons.h"
+#include "drivers/display.h"
 #include "drivers/sound.h"
+#include "drivers/restart.h"
 #include "ui/ui.h"
+#include "ui/widgets/modal.h"
 #include "ui/pages/menu_page.h"
 #include "ui/pages/setup_page.h"
 #include "net/wifi_mgr.h"
 #include "net/portal.h"
+#include "net/updater.h"
 #include "store/settings_store.h"
 
 void setup()
 {
   Serial.begin(115200);
-  delay(1500); // let USB CDC come up
-  Serial.println("Remote firmware booted");
-
   buttonsBegin();
   soundBegin();
   uiBegin();
+  uiLoading(1500);          // also lets USB CDC come up, so the messages from here on are seen
+  Serial.println("Remote firmware booted");
+  displayLogBus();
   wifiBegin();
   portalBegin();
 
@@ -25,16 +29,19 @@ void setup()
 
   // Until setup is finished (first Wi-Fi connected), the device only shows "please connect".
   uiSetRoot(storeSetupDone() ? &menuPage : &setupPage);
+  const String updated = updaterBootMessage();
+  if (updated.length())
+    modalShow(updated);
   uiRender();
 }
 
-static constexpr uint32_t FRAME_MS = 33; // ~30 fps while animating
 static uint32_t lastFrame = 0;
 
 void loop()
 {
   soundUpdate();
   portalUpdate();
+  restartUpdate();
   bool dirty = wifiUpdate();
 
   // Setup just finished: move on to the menu.
@@ -51,7 +58,7 @@ void loop()
     dirty = true;
   }
   // Idle = no redraws (saves power); animating = steady frame rate.
-  if (uiAnimating() && millis() - lastFrame >= FRAME_MS)
+  if (uiAnimating() && millis() - lastFrame >= UI_FRAME_MS)
     dirty = true;
   if (uiWakeDue())        // a page asked to be redrawn later (a clock, a network poll)
     dirty = true;

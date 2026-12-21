@@ -32,6 +32,9 @@
   <label class="fake">Spotify nothing playing <input type="checkbox" data-sim="spotifyIdle"></label>
   <label class="fake">Spotify DJ talking <input type="checkbox" data-sim="spotifyDj"></label>
   <label class="fake">Spotify nothing to resume <input type="checkbox" data-sim="spotifyNoResume"></label>
+  <label>Update available <input type="checkbox" data-sim="updateAvailable"></label>
+  <label>Update fails <input type="checkbox" data-sim="updateDown"></label>
+  <label>Update not running after restart <input type="checkbox" data-sim="updateUndone"></label>
   <label>Battery <input type="range" id="bat" min="0" max="100" value="80"></label>
   <label>Charging <input type="checkbox" id="chg"></label>
 
@@ -65,6 +68,8 @@
 
 <script src="js/hardware/sim.js"></script>
 <script src="js/hardware/live.js"></script>
+<script src="js/hardware/restart.js"></script>
+<script src="js/hardware/updater.js"></script>
 <script src="js/hardware/home_assistant.js"></script>
 <script src="js/hardware/spotify.js"></script>
 
@@ -78,6 +83,9 @@
 
 <script src="js/pages/setup_page.js"></script>
 <script src="js/pages/wifi_page.js"></script>
+<script src="js/pages/updates_page.js"></script>
+<script src="js/pages/about_page.js"></script>
+<script src="js/pages/restart_page.js"></script>
 <script src="js/pages/settings_page.js"></script>
 <script src="js/pages/ha_page.js"></script>
 <script src="js/pages/spotify_page.js"></script>

@@ -137,6 +137,7 @@ font-size:13px;word-break:break-all;user-select:all}
       <div class="section">Remote</div>
       <div class="list">
         <button class="row" data-go="update"><span class="grow">Update</span><span id="updVal" class="val"></span><span class="chev">›</span></button>
+        <button class="row" data-go="restart"><span class="grow">Restart</span><span class="chev">›</span></button>
         <button class="row" data-go="reset"><span class="grow">Factory reset</span><span class="chev">›</span></button>
       </div>
     </div>
@@ -225,9 +226,16 @@ font-size:13px;word-break:break-all;user-select:all}
       <h1>Update</h1>
       <div class="summary"><span>Installed version</span><span id="updInstalled" class="val"></span></div>
       <div class="summary"><span>Latest version</span><span id="updLatest" class="val"></span></div>
-      <div class="msg above" style="text-align:center">A new version is available.</div>
-      <button class="btn" disabled>Install update</button>
-      <div class="hint" style="text-align:center">The remote will download updates from GitHub. Coming soon.</div>
+      <div id="updMsg" class="msg above" style="text-align:center"></div>
+      <button id="updBtn" class="btn">Check again</button>
+      <div class="hint" style="text-align:center">Updates come from GitHub. Your settings are kept.</div>
+    </div>
+
+    <div id="restartCard" class="card hidden">
+      <h1>Restart</h1>
+      <p class="sub" style="margin:6px 0 0">Restarts the remote. Your settings are kept.</p>
+      <div id="restartMsg" class="msg above"></div>
+      <button id="restartBtn" class="btn">Restart remote</button>
     </div>
 
     <div id="resetCard" class="card hidden">
@@ -302,13 +310,13 @@ async function boot() {
 
 // ---- Pages inside the main view: the settings list, one card per setting, setup's Wi-Fi card ----
 
-const CARDS = ['loading', 'home', 'wifiCard', 'haCard', 'spCard', 'pwCard', 'updateCard', 'resetCard', 'doneCard'];
-const PAGES = {ha: 'haCard', spotify: 'spCard', password: 'pwCard', update: 'updateCard', reset: 'resetCard'};
+const CARDS = ['loading', 'home', 'wifiCard', 'haCard', 'spCard', 'pwCard', 'updateCard', 'restartCard', 'resetCard', 'doneCard'];
+const PAGES = {ha: 'haCard', spotify: 'spCard', password: 'pwCard', update: 'updateCard', restart: 'restartCard', reset: 'resetCard'};
 
 function page(id) {
   CARDS.forEach(c => $(c).classList.toggle('hidden', c !== id));
   $('back').classList.toggle('hidden', !setupDone || id === 'home' || id === 'doneCard');
-  document.querySelectorAll('.msg').forEach(m => { if (!m.closest('#updateCard')) m.textContent = ''; });
+  document.querySelectorAll('.msg').forEach(m => { m.textContent = ''; });
   scrollTo(0, 0);
 }
 
@@ -321,6 +329,7 @@ async function openWifi() {
 
 async function go(name) {
   if (name === 'wifi') return openWifi();
+  if (name === 'update') return openUpdate();
   if (name !== 'home') return page(PAGES[name]);
   page('home');
   render(await api('/api/state'));   // pick up anything changed on the other pages
@@ -335,9 +344,7 @@ function render(s) {
   $('haToken').placeholder = s.ha.set ? 'Saved. Leave empty to keep it.' : '';
   renderSpotify(s.spotify);
   $('spRedirect').textContent = s.spotify.redirect;
-  $('updInstalled').textContent = s.update.installed;
-  $('updLatest').textContent = s.update.latest;
-  $('updVal').textContent = s.update.latest !== s.update.installed ? 'Available' : 'Up to date';
+  $('updVal').textContent = s.update.state === 'available' ? s.update.latest + ' available' : s.update.installed;
 }
 
 $('accountForm').onsubmit = e => {
@@ -503,6 +510,63 @@ $('pwForm').onsubmit = e => {
     msg('pwMsg', 'Password changed.', 'ok');
   });
 };
+
+// ---- Updates: the remote does the work, this shows how far it is ----
+
+let updPolling = false;
+
+function renderUpdate(u) {
+  const waiting = ['checking', 'installing', 'installed'].includes(u.state);
+  $('updInstalled').textContent = u.installed;
+  $('updLatest').textContent = u.latest || (u.state === 'checking' ? '...' : 'Unknown');
+  const [text, kind] = {
+    checking: ['Checking...'], upToDate: ['The remote is up to date.', 'ok'], available: ['A new version is available.'],
+    installing: ['Installing: ' + u.progress + '%. Keep the remote plugged in.'],
+    installed: ['Installed. The remote is restarting.', 'ok'], failed: [u.error, 'err'],
+  }[u.state] || [''];
+  msg('updMsg', text, kind);
+  $('updBtn').disabled = waiting;
+  $('updBtn').textContent = u.state === 'available' || u.state === 'installing' ? 'Install update' : 'Check again';
+  $('updBtn').dataset.job = u.state === 'available' ? 'install' : 'check';
+  return waiting;
+}
+
+// Starts a job, then follows it until it ends or the page is left.
+async function runUpdate(job) {
+  if (updPolling) return;
+  updPolling = true;
+  try {
+    let u = await api('/api/update/' + job, {}), restarting = false;
+    while (u.ok && renderUpdate(u) && !$('updateCard').classList.contains('hidden')) {
+      restarting = u.state === 'installed';
+      await sleep(restarting ? 6000 : 1000);
+      try { u = await api('/api/update'); }
+      catch (e) {                            // gone for a moment: normal while it restarts
+        if (!restarting && u.state !== 'installing') throw e;
+      }
+      if (u.ok === false) return;            // restarted: the login page is showing
+    }
+  } catch (e) {
+    msg('updMsg', 'The remote isn\'t answering.', 'err');
+    $('updBtn').disabled = false;
+  } finally { updPolling = false; }
+}
+
+function openUpdate() {
+  page('updateCard');
+  return runUpdate('check');
+}
+$('updBtn').onclick = () => {
+  const job = $('updBtn').dataset.job;
+  if (job === 'install' && !confirm('Plug the remote in first. Install the update now?')) return;
+  runUpdate(job);
+};
+
+$('restartBtn').onclick = () => busy($('restartBtn'), async () => {
+  const r = await api('/api/restart', {});
+  if (!r.ok) return msg('restartMsg', r.error || 'Something went wrong.', 'err');
+  msg('restartMsg', 'The remote is restarting. Log in again in a few seconds.', 'ok');
+});
 
 $('resetBtn').onclick = () => {
   if (!confirm('Erase all settings and reset the remote?')) return;

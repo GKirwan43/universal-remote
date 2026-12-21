@@ -1,0 +1,46 @@
+# Builds the firmware for both boards and publishes it as a GitHub release, which is where the remote looks for
+# updates (code/firmware/src/net/updater). To release: set FW_VERSION in src/config/version.h, commit, then
+#   git tag v1.2.3 && git push origin v1.2.3
+name: Release firmware
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: code/firmware
+    steps:
+      - uses: actions/checkout@v4
+
+      # Otherwise a remote would install it and still see an update.
+      - name: Check that the tag matches FW_VERSION
+        run: grep -qF "FW_VERSION = \"${GITHUB_REF_NAME#v}\";" src/config/version.h
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # "espressif32" in platformio.ini means this one: the firmware needs version 3 of the Arduino core.
+      - name: Install PlatformIO and the ESP32 platform
+        run: |
+          pip install platformio
+          pio pkg install -g -p https://github.com/pioarduino/platform-espressif32/releases/download/55.03.39/platform-espressif32.zip
+
+      - name: Build
+        run: pio run -e c3_xiao -e s3_dev
+
+      # The file names are FW_FILE in src/config/board.h.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp .pio/build/c3_xiao/firmware.bin c3_xiao.bin
+          cp .pio/build/s3_dev/firmware.bin s3_dev.bin
+          gh release create "$GITHUB_REF_NAME" c3_xiao.bin s3_dev.bin --verify-tag --generate-notes

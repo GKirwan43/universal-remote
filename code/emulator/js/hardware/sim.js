@@ -2,6 +2,7 @@
 const sim = {
   setupDone: true, wifiConnected: true, haConfigured: true, haDown: false,
   spotifyConfigured: true, spotifyDown: false, spotifyIdle: false, spotifyDj: false, spotifyNoResume: false,
+  updateAvailable: true, updateDown: false, updateUndone: false,
   ssid: "HomeWiFi", ip: "192.168.1.42", mac: "A1:B2:C3:D4:E5:F6",
   apSsid: "Universal Remote",
 };

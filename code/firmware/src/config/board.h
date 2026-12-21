@@ -9,9 +9,11 @@ constexpr int SCREEN_W = 128;
 constexpr int SCREEN_H = 64;
 constexpr uint8_t OLED_ADDR = 0x3C;
 
-// ---- Pins (differ per board) ----
+// ---- Name and pins (differ per board) ----
 #if defined(BOARD_S3_DEV)
   // ESP32-S3 DevKitC-1 on the bench. Same pins as code/hardware_tests.
+  constexpr const char *BOARD_NAME = "S3 DevKitC-1";   // Settings > About
+  constexpr const char *FW_FILE = "s3_dev.bin";        // this board's file in a release (net/updater)
   constexpr int PIN_SDA = 8;
   constexpr int PIN_SCL = 9;
   // Order: up, down, left, right, centre, back (adjust to match your wiring)
@@ -21,6 +23,8 @@ constexpr uint8_t OLED_ADDR = 0x3C;
 
 #elif defined(BOARD_C3_XIAO)
   // Seeed XIAO ESP32-C3. I2C uses the XIAO defaults (D4 / D5).
+  constexpr const char *BOARD_NAME = "XIAO ESP32-C3";
+  constexpr const char *FW_FILE = "c3_xiao.bin";
   constexpr int PIN_SDA = 6;
   constexpr int PIN_SCL = 7;
   // TODO: choose real pins once the board is wired (prefer GPIO0-5 for deep-sleep wake).

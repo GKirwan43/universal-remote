@@ -38,6 +38,10 @@ constexpr char BEST_BLASTER[] = "blaster_best";
 int storeGetBest(const char *game);                  // best score, 0 if never played
 void storeSetBest(const char *game, int score);
 
+// ---- Updates ----
+String storeGetUpdate();                             // the version an install was started for, "" if none
+void storeSetUpdate(const String &version);          // "" = no install to report on
+
 // ---- First-time setup ----
 bool storeSetupDone();                               // set when the first Wi-Fi connects (cheap: cached)
 void storeSetSetupDone();
