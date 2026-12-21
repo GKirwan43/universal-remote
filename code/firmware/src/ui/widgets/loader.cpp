@@ -1,13 +1,11 @@
 #include "ui/widgets/loader.h"
 #include "ui/layout.h"
-#include "ui/text.h"
 #include "drivers/display.h"
 
 static constexpr int TILES   = 5;
 static constexpr int TILE_W  = 12;          // full width when face-on
 static constexpr int TILE_H  = 14;
 static constexpr int PITCH   = 16;          // centre-to-centre
-static constexpr int LABEL_Y = SCREEN_H - FONT_H - 3;
 
 // One tile's cycle is 1024 units: flip to hollow (0-255), rest (256-511), flip to solid (512-767), rest (768-1023).
 // Each tile starts 51 units after the previous one, and the whole wave takes 3632 ms to repeat.
@@ -28,12 +26,12 @@ static int cosPhase(int ph)                 // ph in 0..512
   return COS_Q[64 - a];
 }
 
-void loaderDraw(const char *label)
+void loaderDraw(bool wholeScreen)
 {
   auto &d = display();
   const uint32_t t = millis() % PERIOD_MS;
   const int base = (int)(t * 282 / 1000);                     // 1.1 cycles per second, in units
-  const int cy = label ? BODY_Y + 20 : BODY_Y + BODY_H / 2;
+  const int cy = wholeScreen ? SCREEN_H / 2 : BODY_CY;
 
   for (int i = 0; i < TILES; i++)
   {
@@ -51,7 +49,4 @@ void loaderDraw(const char *label)
     else
       d.drawRect(x, y, max(w, 2), TILE_H, SSD1306_WHITE);
   }
-
-  if (label)
-    printCentred(label, LABEL_Y);
 }

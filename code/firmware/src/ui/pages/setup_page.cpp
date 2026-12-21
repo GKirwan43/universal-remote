@@ -15,7 +15,7 @@ static void draw()
   // Height of the visible ink: full lines, except the last one's empty descender row.
   constexpr int blockH = (N - 1) * (FONT_H + LINE_GAP) + FONT_INK_H;
 
-  int y = BODY_Y + (BODY_H - blockH + 1) / 2;
+  int y = BODY_CY - blockH / 2;
   for (const char *line : lines)
   {
     printCentred(line, y);

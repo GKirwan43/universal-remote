@@ -48,7 +48,7 @@ const haPage = (() => {
     name: "Home Assistant",
     draw() {
       poll();
-      if (job !== "None") loaderDraw("Loading...");
+      if (job !== "None") loaderDraw();
       else listDraw(list);
     },
     onButton(b) {

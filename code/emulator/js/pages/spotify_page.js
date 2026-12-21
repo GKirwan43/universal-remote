@@ -72,10 +72,11 @@ const spotifyPage = (() => {
   }
 
   // ---- drawing
-  const TRACK_Y = BODY_Y + 3, ARTIST_Y = BODY_Y + 12;
-  const ICON_W = 12, ICON_X = idiv(SCREEN_W - ICON_W, 2), ICON_Y = BODY_Y + 24;   // play / pause
+  const TRACK_Y = BODY_Y + 2, ARTIST_Y = TRACK_Y + 9;
+  const ICON_W = 12, ICON_X = idiv(SCREEN_W - ICON_W, 2), ICON_Y = TRACK_Y + 21;   // play / pause
   const ARROW_W = 6, ARROW_GAP = 13, ARROW_Y = ICON_Y + 1;
-  const TIME_Y = SCREEN_H - FONT_H;
+  const TIME_Y = SCREEN_H - FONT_H - 1;
+  const IDLE_DY = BODY_CY - 16 - TRACK_Y;             // "Nothing playing" has no time row: its 32 rows are centred
   const BAR_H = FONT_H - 1;                           // as tall as the digits beside it
   const clock = ms => { const s = idiv(ms, 1000); return `${idiv(s, 60)}:${String(s % 60).padStart(2, "0")}`; };
 
@@ -106,13 +107,13 @@ const spotifyPage = (() => {
     name: "Spotify",
     draw() {
       poll();
-      if (!player.active && commandBusy()) return loaderDraw("Starting...");
-      if (!known) { if (!modalOpen()) loaderDraw("Loading..."); return; }
+      if (!player.active && commandBusy()) return loaderDraw();
+      if (!known) { if (!modalOpen()) loaderDraw(); return; }
       const d = display;
       if (!player.active) {
-        printCentred("Nothing playing", TRACK_Y);
-        printCentred("OK to resume", ARTIST_Y);
-        drawIcon(d, ICON_PLAY, ICON_X, ICON_Y);
+        printCentred("Nothing playing", TRACK_Y + IDLE_DY);
+        printCentred("OK to resume", ARTIST_Y + IDLE_DY);
+        drawIcon(d, ICON_PLAY, ICON_X, ICON_Y + IDLE_DY);
         return;
       }
       marqueeDraw(d, trackText, player.track, 0, TRACK_Y, SCREEN_W, true, textAnim);

@@ -3,11 +3,11 @@
 #include "ui/layout.h"
 #include "drivers/display.h"
 
-// Layout. Body is 48 px: 32 px icon, 4 px gap, 8 px label.
+// Layout: 32 px icon, 3 px gap, 7 px label. Too tall to centre on BODY_CY: as high as the blue area goes.
 static constexpr int ICON_SIZE = 32;
 static constexpr int ICON_X    = (SCREEN_W - ICON_SIZE) / 2;
-static constexpr int ICON_Y    = BODY_Y + 1;
-static constexpr int LABEL_Y   = ICON_Y + ICON_SIZE + 4;
+static constexpr int ICON_Y    = BODY_Y;
+static constexpr int LABEL_Y   = ICON_Y + ICON_SIZE + 3;
 
 // Switching items: the old one disappears and the new one glides the last few pixels into place.
 static constexpr int SLIDE_PX = 18;

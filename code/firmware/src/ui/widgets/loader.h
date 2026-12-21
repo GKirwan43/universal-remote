@@ -4,9 +4,8 @@
 // (solid -> hollow -> solid), like split-flap cards. No circles, no progress value; it just
 // says "working".
 //
-//   draw():  loaderDraw();                 // centred in the page body
-//            loaderDraw("Connecting");     // with a short label underneath (max 20 chars)
+//   draw():  loaderDraw();         // centred below the header
+//            loaderDraw(true);     // centred on the whole screen, for when there is no header
 //
 // Animates from millis(), so it only needs to be drawn every frame; there is no state to reset.
-// Draws inside the page body only.
-void loaderDraw(const char *label = nullptr);
+void loaderDraw(bool wholeScreen = false);

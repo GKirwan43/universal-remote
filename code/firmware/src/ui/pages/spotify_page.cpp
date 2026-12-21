@@ -156,10 +156,11 @@ static void poll()
 
 // ============================ Drawing ============================
 
-static constexpr int TRACK_Y = BODY_Y + 3, ARTIST_Y = BODY_Y + 12;
-static constexpr int ICON_W = 12, ICON_X = (SCREEN_W - ICON_W) / 2, ICON_Y = BODY_Y + 24;   // play / pause
+static constexpr int TRACK_Y = BODY_Y + 2, ARTIST_Y = TRACK_Y + 9;
+static constexpr int ICON_W = 12, ICON_X = (SCREEN_W - ICON_W) / 2, ICON_Y = TRACK_Y + 21;   // play / pause
 static constexpr int ARROW_W = 6, ARROW_GAP = 13, ARROW_Y = ICON_Y + 1;
-static constexpr int TIME_Y = SCREEN_H - FONT_H;
+static constexpr int TIME_Y = SCREEN_H - FONT_H - 1;
+static constexpr int IDLE_DY = BODY_CY - 16 - TRACK_Y;   // "Nothing playing" has no time row: its 32 rows are centred
 static constexpr int BAR_H = FONT_H - 1;          // as tall as the digits beside it
 
 static String clock(uint32_t ms)
@@ -187,20 +188,20 @@ static void draw()
 {
   poll();
   if (!player.active && commandBusy())
-    return loaderDraw("Starting...");
+    return loaderDraw();
   if (!known)
   {
     if (!modalOpen())                    // hidden behind it, and would redraw non-stop
-      loaderDraw("Loading...");
+      loaderDraw();
     return;
   }
 
   auto &d = display();
   if (!player.active)
   {
-    printCentred("Nothing playing", TRACK_Y);
-    printCentred("OK to resume", ARTIST_Y);
-    drawIcon(d, ICON_PLAY, ICON_X, ICON_Y);
+    printCentred("Nothing playing", TRACK_Y + IDLE_DY);
+    printCentred("OK to resume", ARTIST_Y + IDLE_DY);
+    drawIcon(d, ICON_PLAY, ICON_X, ICON_Y + IDLE_DY);
     return;
   }
   marqueeDraw(d, trackText, player.track, 0, TRACK_Y, SCREEN_W, true, &textAnim);

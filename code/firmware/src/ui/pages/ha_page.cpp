@@ -106,7 +106,7 @@ static void draw()
 {
   poll();
   if (job != Job::None)              // loading the groups or waiting on a toggle
-    loaderDraw("Loading...");
+    loaderDraw();
   else
     listDraw(list);
 }

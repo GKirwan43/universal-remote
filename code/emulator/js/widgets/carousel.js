@@ -1,6 +1,6 @@
 // ---- carousel
-const CAR_ICON_SIZE = 32, CAR_ICON_X = idiv(SCREEN_W - CAR_ICON_SIZE, 2), CAR_ICON_Y = BODY_Y + 1;
-const CAR_LABEL_Y = CAR_ICON_Y + CAR_ICON_SIZE + 4;
+const CAR_ICON_SIZE = 32, CAR_ICON_X = idiv(SCREEN_W - CAR_ICON_SIZE, 2), CAR_ICON_Y = BODY_Y;
+const CAR_LABEL_Y = CAR_ICON_Y + CAR_ICON_SIZE + 3;
 const SLIDE_PX = 18, SLIDE_MS = 160, ARROW_GAP = 15, ARROW_POP = 307;
 
 const makeCarousel = (items, count, wrap = false) =>
