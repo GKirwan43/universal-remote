@@ -100,7 +100,7 @@ bat_xy = 0.6;                                   // clearance above / below the b
 bat_end = 1.0;                                  // room at each end (X) for the leads to bend down
 bat_z  = 0.8;                                   // clearance behind the battery (cells vary +-0.2 and swell with age; 0.3 was too tight)
 oled_back = 1.5;  // room behind the OLED PCB for its back-side parts + flat-soldered wires
-bat_gap   = 3.2;  // (was 1.2: glue on the back of the OLED pushed the battery into the lid) air gap between the OLED clip tops / OLED back parts and the battery face: the battery rests
+bat_gap   = 5.2;  // (was 1.2: glue on the back of the OLED pushed the battery into the lid) air gap between the OLED clip tops / OLED back parts and the battery face: the battery rests
                   // on ledges at its two ends (beyond the OLED), so it never presses on the screen
 bat_pad_w  = 2.7; // how far each ledge reaches in under the battery end (X)
 bat_pad_l  = 4.0; // ledge length along the battery end (Y); 2 per end, near the corners (wires pass between)
@@ -122,8 +122,6 @@ deck_cbore_h  = 0;                               // deck: no counterbore (heads 
 lid_cbore_h   = 1.6;                             // lid: head recessed (pan/button head ~1.3-1.6 mm)
 deck_pocket_d = 4.5;  lid_pocket_d = 5.0;        // blind hole depth in the post (insert goes in at the open end, screw tip runs on into the hole)
 
-lid_post_gap  = 2.0;                             // free space between the lid's screw pads and the lid posts, so an insert that sits
-                                                 // proud can't lift the corners: the lid closes on the case rim instead
 
 /* ---------------- Case settings ---------------- */
 fit = 0.4;  wall = 2.0;  front_t = 2.4;  lid_t = 2.0;  lip_h = 1.0;  lip_w = 1.2;   // lip = thin locating ring
@@ -195,7 +193,7 @@ deck_stop_d = 3.0;
 bat_front = max(oled_mount == "clip" ? clip_ztop : 0, post_top + pcb_t + oled_back) + bat_gap;   // z of the battery's front face
 body_d  = max(bat_front + bat_t + bat_z, deck_z0 + deck_t + leg_clear + 1.0);   // z of the lid's inner face
 bat_rib_h = body_d - (bat_front + bat_t + bat_z);                   // free space behind the battery, filled by ribs on the lid
-lipface = body_d - lip_h - lid_post_gap;                         // z where the lid posts end (lid_post_gap short of the lid's pads)
+lipface = body_d - lip_h;                                        // z where the lid posts end (lid lip pads sit here)
 lid_px  = cav_w/2 - 2.5;
 lid_py  = cav_h/2 - 2.0;
 LID_POSTS = [[-lid_px, lid_py], [lid_px, lid_py],
@@ -238,7 +236,7 @@ echo(str("OLED mount: ", oled_mount, " | clip bar strain while snapping in, PCB 
          " | tooth underside z=", clip_tz0, " vs PCB back z=", post_top + pcb_t, ", bar top z=", clip_ztop));
 echo(str("Screws: OLED PCB M1.6 self-tapping x ", pcb_t + 1.5, "-", pcb_t + oled_pilot_len,
          " | deck M2 x ", deck_t - deck_cbore_h + insert_len, "-", deck_t - deck_cbore_h + deck_pocket_d - 0.3,
-         " | lid M2 x ", lid_t - lid_cbore_h + lip_h + lid_post_gap + insert_len, "-", lid_t - lid_cbore_h + lip_h + lid_post_gap + lid_pocket_d - 0.3,
+         " | lid M2 x ", lid_t - lid_cbore_h + lip_h + insert_len, "-", lid_t - lid_cbore_h + lip_h + lid_pocket_d - 0.3,
          " (using M2 x ", screw_len, ")"));
 echo(str("Deck screw tip at z=", deck_z0 + deck_t - deck_cbore_h - screw_len, ", pocket floor z=", deck_z0 - deck_pocket_d));
 
@@ -541,12 +539,21 @@ module test_top_lid() {
 // Battery holder test: a low slice of the body across the screen + battery band (OLED window, clips, the 4
 // battery ledges and their end stops). Snap the OLED in, lay the battery on the ledges and check that it sits
 // flat, clears the OLED by the air gap (bat_gap) and can't slide sideways. Quick to print: no lid, low walls.
+// The lid does NOT fit this piece (use test_top + test_top_lid for that), so the lid posts are cut to short stubs
+// without screw holes: sliced at the wall height they ended up flush with the walls and looked like real screw points.
 bat_test_y0 = bat_y0 - 1.5;
 bat_test_y1 = pcb_cy + rec_h/2 + 1.5;
 module test_battery() {
-    intersection() {
-        body();
-        translate([-out_w, bat_test_y0, -1]) cube([2*out_w, bat_test_y1 - bat_test_y0, bat_front + bat_stop_h + 2.0]);
+    stub_z = lipface - lid_pocket_d - 0.5;      // just below the screw holes
+    difference() {
+        intersection() {
+            body();
+            translate([-out_w, bat_test_y0, -1]) cube([2*out_w, bat_test_y1 - bat_test_y0, bat_front + bat_stop_h + 2.0]);
+        }
+        intersection() {   // only inside the cavity, so the walls stay whole
+            translate([0, 0, stub_z]) rrect(cav_w, cav_h, 1, body_d);
+            for (s = [-1, 1]) translate([s*lid_px - ipost_d, lid_py - ipost_d/2 - 0.1, stub_z]) cube([2*ipost_d, 2*ipost_d, body_d]);
+        }
     }
 }
 

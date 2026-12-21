@@ -2,7 +2,7 @@
 
 [Back to the main README](../README.md)
 
-A tall rectangular handheld case designed in OpenSCAD. The 0.96" OLED is at the top, six printed button caps (D-pad + Back) are under it, and the XIAO ESP32-C3 sits at the bottom (USB-C out of the bottom wall, so it charges from the bottom). The 702540 battery lies sideways **behind the OLED**. Nothing is stacked behind the buttons, which is what keeps the case thin (layout "B", about 20 mm; the earlier layout was 22 mm).
+A tall rectangular handheld case designed in OpenSCAD. The 0.96" OLED is at the top, six printed button caps (D-pad + Back) are under it, and the XIAO ESP32-C3 sits at the bottom (USB-C out of the bottom wall, so it charges from the bottom). The 702540 battery lies sideways **behind the OLED**. Nothing is stacked behind the buttons, which is what keeps the case thin (layout "B", about 22 mm; the earlier layout was 22 mm).
 
 > **Status: designed and checked in software only.** All parts export as valid STLs and a pairwise overlap check found no collisions, but **nothing has been printed or fit-tested.** Items marked **ASSUMED** below are guesses; measure your real parts and edit the values at the top of `player_case.scad` before printing the full case.
 
@@ -32,15 +32,14 @@ archive/oled_only_case/  the first, simpler OLED-only case (kept for reference)
 | `fit_top_body.stl` + `fit_top_lid.stl` | Top 36 mm of the body (full depth) and the matching lid piece: screen window, clips, battery bay and the 2 top lid posts. Print both to check that the screen **and** the battery fit with the lid screwed on. |
 | `fit_bottom_body.stl` (+ optional `fit_bottom_lid.stl`) | Bottom ~24 mm of the body: XIAO snap-in holder, USB-C hole and the 2 bottom lid posts. Print it first: click the XIAO in, check that the USB-C is flush and that a cable plugs in fully. |
 | `fit_buttons.stl` | Button section only, no side walls: the front plate with all 6 cap holes and the 3 deck posts (heat-set inserts). Print it with the caps and `stl/player_switch_deck.stl`, press in 3 inserts and screw the deck on to check cap fit, switch press and the screw points. See `previews/test_buttons.png`. |
-| `fit_battery.stl` | Battery holder only: a low slice of the body across the screen + battery band (OLED window, clips, the 4 battery ledges and end stops), no lid. Snap the OLED in, lay the battery on the ledges and check it sits flat, does not touch the OLED or its clips and can't slide sideways. See `previews/test_battery.png`. |
+| `fit_battery.stl` | Battery holder only: a low slice of the body across the screen + battery band (OLED window, clips, the 4 battery ledges and end stops). **The lid does not fit this piece**; use `fit_top_body.stl` + `fit_top_lid.stl` to test the lid. Snap the OLED in, lay the battery on the ledges and check it sits flat, does not touch the OLED or its clips and can't slide sideways. See `previews/test_battery.png`. |
 | `fit_port.stl` | ESP32 port only: the XIAO snap-in holder, the plate under it and just the piece of bottom wall around the USB-C hole (no side walls, no lid posts). Quicker than `fit_bottom_body.stl`: click the XIAO in and plug a cable in. See `previews/test_port.png`. |
 
 ## Overall size
 
-- **49 x 100.5 x 19.95 mm** (W x H x D): body 17.95 mm deep + lid 2 mm.
-- Depth is set by the **battery stack** behind the OLED (18.5 mm before `bat_gap` and `bat_z` were raised). The 8 mm switches (`sw_h`), 2 mm deck and trimmed legs end at z = 15.5, 2.45 mm short of the lid.
-- Behind the OLED: PCB back at z = 5.2, clip teeth to z = 6.95, **3.2 mm air gap** (`bat_gap`; 1.2 mm was too little, a blob of glue behind the screen pushed the battery into the lid), battery 7.0 mm, 0.8 mm clearance (`bat_z`, room for the cell to swell). Parts or glue behind the PCB can be up to about 4.9 mm tall. Put a thin piece of soft foam between battery and lid if it rattles.
-- **Lid corners:** the 4 lid posts stop 2 mm short of the lid's screw pads (`lid_post_gap`), so an insert that sits proud can't lift the corners. The lid closes on the case rim; tighten the screws gently, only until it is closed.
+- **49 x 100.5 x 21.95 mm** (W x H x D): body 19.95 mm deep + lid 2 mm.
+- Depth is set by the **battery stack** behind the OLED (18.5 mm before `bat_gap` and `bat_z` were raised). The 8 mm switches (`sw_h`), 2 mm deck and trimmed legs end at z = 15.5, 4.45 mm short of the lid.
+- Behind the OLED: PCB back at z = 5.2, clip teeth to z = 6.95, **5.2 mm air gap** (`bat_gap`; 1.2 mm was too little, a blob of glue behind the screen pushed the battery into the lid), battery 7.0 mm, 0.8 mm clearance (`bat_z`, room for the cell to swell). Parts or glue behind the PCB can be up to about 6.9 mm tall. Put a thin piece of soft foam between battery and lid if it rattles.
 - **Battery holder:** the battery does not touch the screen. It rests on 4 ledges standing on the front wall under its two ends (the battery is 40 mm wide, the OLED only 27.5 mm, so the ends overhang it). Each ledge is 2.7 x 4 mm (`bat_pad_w`, `bat_pad_l`) with a 0.8 mm end stop on the outside that rises 2.5 mm up the battery's end (`bat_stop_t`, `bat_stop_h`), 0.4 mm play per end (`bat_side`). The ledges sit near the battery's corners so the leads and side wires pass between them. The lid keeps the battery from lifting off the ledges (0.8 mm play). See `previews/test_battery.png`.
 - Top to bottom inside: OLED (battery behind it), 5 mm gap, buttons + deck, then the XIAO. The battery sits 2 mm above the deck's top edge (`wire_gap`, a channel for the wires) and 1.4 mm below the top lid posts.
 - **Side wire channels:** 3 mm open on the left and right of the button deck (`side_wire`), 3.4 mm beside the deck screw posts, for the display and battery wires. Raising `side_wire` by 1 mm makes the case 2 mm wider. See `previews/wire_channels.png` (wires in red).
@@ -88,10 +87,10 @@ See `previews/oled_clips.png`.
 | Where | Qty | Screw | Range the model allows |
 |---|---|---|---|
 | Deck to its 3 posts (two lower + one in the empty top-row slot; no counterbore: heads sit on the back of the deck; 4.5 mm blind hole, insert in the top 2 mm) | 3 | **M2 x 6** | M2 x 4-6.2 |
-| Lid to the 4 body corner posts (head recessed 1.6 mm in the lid; 5.0 mm blind hole) | 4 | **M2 x 6** | M2 x 5.4-8.1 |
+| Lid to the 4 body corner posts (head recessed 1.6 mm in the lid; 5.0 mm blind hole) | 4 | **M2 x 6** | M2 x 3.4-6.1 |
 | *Only with `oled_mount = "screw"`:* OLED PCB to its 4 posts (screw from behind, **self-tapping straight into the plastic, no insert**; pilot hole 1.4 mm x 2.3 mm deep) | 4 | M1.6 x 3 mm (2.7-3.5) | |
 
-- The M2 x 6 screw is already at the top of what the model allows, so longer M2 screws are not needed (they would bottom out in the deck pocket or hit the front wall). M2 x 4 / x 5 also work for the deck, but the lid needs the full M2 x 6.
+- The M2 x 6 screw is already at the top of what the model allows, so longer M2 screws are not needed (they would bottom out in the deck pocket or hit the front wall). **Shorter ones (M2 x 4 / x 5) also work** for the deck and lid.
 - Only 2 mm of the screw's thread is in the insert (about 1 x diameter): fine for a lid, but do not over-tighten.
 - **The OLED posts cannot use M2 x 6**: the PCB sits only ~2.4 mm in front of the window wall, so a 6 mm screw would come out of the front. The module's 2.0 mm holes are also too tight for an M2 thread. That is why the OLED is held by snap clips instead.
 

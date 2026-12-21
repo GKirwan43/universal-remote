@@ -28,7 +28,7 @@ A universal remote that fits in your pocket. It controls **Home Assistant** and 
 | Screen | 0.96" SSD1306 OLED, 128 x 64, I2C |
 | Buttons | D-pad (up, down, left, right), centre and back |
 | Battery | 700 mAh LiPo (702540), charged over USB-C |
-| Case | 49 x 100.5 x 20 mm, 3D printed |
+| Case | 49 x 100.5 x 22 mm, 3D printed |
 
 <div align="center">
 <img src="models/previews/assembly.png" alt="Cutaway render showing the battery, buttons and board" width="420">
