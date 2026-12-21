@@ -8,6 +8,10 @@ function syncControls() {
   uiStatus.wifiBars = sim.wifiConnected ? 3 : 0;
 }
 
+const held = new Set();                               // buttons that are down right now
+const buttonHeld = b => held.has(b);
+function press(b) { held.add(b); presses.push(b); }
+
 function bindControls() {
   syncControls();
   for (const box of simBoxes)
@@ -23,10 +27,13 @@ function bindControls() {
   addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey || !(e.key in keyMap)) return;
     e.preventDefault();
-    presses.push(keyMap[e.key]);
+    if (!e.repeat) press(keyMap[e.key]);              // the device doesn't repeat a held button either
   });
+  addEventListener("keyup", e => held.delete(keyMap[e.key]));
+  addEventListener("blur", () => held.clear());
   document.querySelectorAll("[data-btn]").forEach(el =>
-    el.addEventListener("pointerdown", e => { e.preventDefault(); presses.push(BTN[el.dataset.btn]); }));
+    el.addEventListener("pointerdown", e => { e.preventDefault(); press(BTN[el.dataset.btn]); }));
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => held.clear());
 }
 
 function renderGroupList() {

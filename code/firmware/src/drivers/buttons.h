@@ -9,3 +9,6 @@ void buttonsBegin();
 // Call every loop. Returns one press per call (physical buttons, debounced, or the
 // serial keyboard), or BTN_NONE.
 Button buttonsPoll();
+
+// Is it down right now? For games: everything else should use the presses from buttonsPoll().
+bool buttonHeld(Button b);

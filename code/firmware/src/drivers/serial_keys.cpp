@@ -9,6 +9,9 @@
 //     waits REPEAT_GAP_MS: if more of it follows, it was a hold and is dropped, else it fires.
 static constexpr uint32_t REPEAT_GAP_MS = 150;
 
+static Button   lastKey = BTN_NONE;
+static uint32_t lastAt = 0;               // when it last arrived, auto-repeats included
+
 static Button readKey()
 {
   static int esc = 0; // 0 = normal, 1 = got ESC, 2 = got ESC [
@@ -44,8 +47,6 @@ static Button readKey()
 
 Button serialKeysPoll()
 {
-  static Button   lastKey = BTN_NONE;
-  static uint32_t lastAt = 0;
   static Button   pending = BTN_NONE;     // same-key press waiting to prove it is not a hold
   static uint32_t pendingAt = 0;
   static Button   queued = BTN_NONE;      // a new key that arrived while one was pending
@@ -95,3 +96,5 @@ Button serialKeysPoll()
   }
   return k;
 }
+
+bool serialKeyHeld(Button b) { return b == lastKey && millis() - lastAt < REPEAT_GAP_MS; }

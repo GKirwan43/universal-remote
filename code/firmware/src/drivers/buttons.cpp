@@ -46,3 +46,5 @@ Button buttonsPoll()
   }
   return BTN_NONE;
 }
+
+bool buttonHeld(Button b) { return b != BTN_NONE && (stable[b] || serialKeyHeld(b)); }

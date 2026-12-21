@@ -1,9 +1,8 @@
 #include "ui/pages/games/snake_page.h"
 #include "ui/pages/games/snake_game.h"
+#include "ui/pages/games/game_session.h"
 #include "ui/pages/games/game_screens.h"
 #include "ui/layout.h"
-#include "ui/widgets/modal.h"
-#include "ui/anim/anim.h"
 #include "drivers/display.h"
 #include "drivers/sound.h"
 #include "store/settings_store.h"
@@ -22,21 +21,8 @@ static constexpr int SLOW_MS    = 210;    // time per step: starts here...
 static constexpr int FAST_MS    = 110;    // ...and drops by SPEEDUP_MS per food to this
 static constexpr int SPEEDUP_MS = 3;
 
-enum class State : uint8_t { Ready, Playing, Paused, Over };
-
-static State state;
+static GameSession session(BEST_SNAKE);
 static SnakeGame game;
-static int best;
-static uint32_t lastStep;
-static uint32_t pausedAt;                 // ms into the step when the game was paused
-
-static void saveBest()
-{
-  if (game.score <= best)
-    return;
-  best = game.score;
-  storeSetBest(BEST_SNAKE, best);
-}
 
 static void step()
 {
@@ -46,8 +32,8 @@ static void step()
     soundTone(1320, 30);
   if (alive)
     return;
-  state = State::Over;
-  saveBest();
+  session.end(game.score);
+  session.over();
   soundTone(220, 250);
 }
 
@@ -55,50 +41,9 @@ static uint32_t stepMs() { return max(FAST_MS, SLOW_MS - game.score * SPEEDUP_MS
 
 // The snake moves a cell per step but is drawn gliding there a pixel at a time: how far into the
 // current step it is, 0..CELL px.
-static int slidePx() { return min<int>(CELL, (millis() - lastStep) * CELL / stepMs()); }
-
-// Called every frame: steps when it's time, and asks for a redraw when the snake is due to move a pixel.
-static void run()
-{
-  if (state != State::Playing)
-    return;
-  const uint32_t now = millis(), ms = stepMs();
-  if (now - lastStep >= ms)
-  {
-    lastStep += ms;                       // not `now`: a late frame would make the snake stutter
-    if (now - lastStep >= ms)             // held up for long: don't rush to catch up
-      lastStep = now;
-    step();
-  }
-  const uint32_t nextPx = ((slidePx() + 1) * stepMs() + CELL - 1) / CELL, at = millis() - lastStep;
-  animRequestFrameIn(nextPx > at ? nextPx - at : 0);
-}
+static int slidePx() { return min<int>(CELL, session.intoStep() * CELL / stepMs()); }
 
 // ============================ Drawing ============================
-
-// Is cell `c` under (or touching) a score `w` px wide at `x`, along the top of the field?
-static bool underScore(const Cell &c, int x, int w)
-{
-  const int cx = FIELD_X + c.x * CELL;
-  return c.y * CELL <= GAME_SCORE_H && cx + INK >= x && cx <= x + w;
-}
-
-// "Score: 12" over the field, top centre. Moves to the top right, then the top left, while the snake or
-// the food is there, and hides if all three are taken, so it never covers anything.
-static void drawScore()
-{
-  const int w = gameScoreWidth(game.score);
-  for (int x : {(SCREEN_W - w) / 2, FIELD_X + FIELD_W - w, FIELD_X})
-  {
-    bool taken = underScore(game.food, x, w);
-    for (int i = 0; i <= game.len && !taken; i++)
-      taken = underScore(game.body[i], x, w);
-    if (taken)
-      continue;
-    gameScoreDraw(game.score, x, FIELD_Y);
-    return;
-  }
-}
 
 struct Point { int x, y; };               // top-left pixel of a cell-sized block
 
@@ -120,7 +65,6 @@ static void drawField()
 {
   auto &d = display();
   d.drawRect(FIELD_X - 2, FIELD_Y - 2, FIELD_W + 4, FIELD_H + 4, SSD1306_WHITE);
-  drawScore();
 
   const Point ball = pointOf(game.food);  // first, so the head slides over it
   d.fillCircle(ball.x + INK / 2, ball.y + INK / 2, INK / 2, SSD1306_WHITE);
@@ -138,37 +82,38 @@ static void drawField()
 
 static void draw()
 {
-  run();
-  switch (state)
+  if (session.stepDue(stepMs()))
+    step();
+  session.drawAgainAt(((slidePx() + 1) * stepMs() + CELL - 1) / CELL);   // when the snake is due to move a pixel
+
+  switch (session.state)
   {
-    case State::Ready:   gameStartDraw("Snake"); break;
-    case State::Playing: drawField(); break;
-    case State::Paused:  modalBox({"Paused", "Score: " + String(game.score)}, "Resume"); break;
-    case State::Over:    gameOverDraw(game.won() ? "You win!" : "Game over", game.score, best); break;
+    case GameSession::Ready:   gameStartDraw("Snake"); break;
+    case GameSession::Playing:
+    case GameSession::Ending:  drawField(); gameHeaderDraw(game.score); break;
+    case GameSession::Paused:  gamePausedDraw(game.score); break;
+    case GameSession::Over:    gameOverDraw(game.won() ? "You win!" : "Game over", game.score, session.best); break;
   }
 }
 
 // ============================ Page ============================
 
-static void pressCentre()
+static bool onBack() { return session.pause(); }   // when not playing, it leaves
+
+static void pressCentre()                 // pauses too
 {
-  if (state == State::Playing)
-  {
-    state = State::Paused;
-    pausedAt = millis() - lastStep;
+  if (session.pause())
     return;
-  }
-  if (state == State::Over)
+  if (session.state == GameSession::Over)
     game.reset();
-  lastStep = millis() - (state == State::Paused ? pausedAt : 0);
-  state = State::Playing;
+  session.play();
 }
 
 static void onButton(Button b)
 {
   if (b == BTN_CENTRE)
     pressCentre();
-  else if (state == State::Playing)
+  else if (session.state == GameSession::Playing)
     switch (b)
     {
       case BTN_UP:    game.turn(0, -1); break;
@@ -181,10 +126,8 @@ static void onButton(Button b)
 
 static void onEnter()
 {
-  best = storeGetBest(BEST_SNAKE);
-  saveBest();                             // last visit may have been left mid-game with Back
+  session.enter(game.score);
   game.reset();
-  state = State::Ready;
 }
 
-const Page snakePage = {"Snake", draw, onButton, onEnter};
+const Page snakePage = {"Snake", draw, onButton, onEnter, Header::NoStatus, onBack};

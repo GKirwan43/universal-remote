@@ -1,7 +1,8 @@
 #include "ui/pages/games/game_screens.h"
 #include "ui/widgets/info.h"
-#include "ui/widgets/widget.h"
+#include "ui/widgets/modal.h"
 #include "drivers/display.h"
+#include "ui/header.h"
 #include "ui/layout.h"
 #include "ui/text.h"
 
@@ -17,6 +18,8 @@ void gameStartDraw(const char *title)
   drawButton("Start");
 }
 
+void gamePausedDraw(int score) { modalBox({"Paused", "Score: " + String(score)}, "Resume"); }
+
 void gameOverDraw(const char *heading, int score, int best)
 {
   const int y = BODY_Y + (TEXT_H - 2 * LINE_H - FONT_INK_H) / 2;
@@ -26,10 +29,25 @@ void gameOverDraw(const char *heading, int score, int best)
   drawButton("Play again");
 }
 
-// 3 x 5 glyphs for the score, smaller than the normal font. One octal digit per row, top row first.
-static constexpr uint16_t TINY_SCORE[] = {034216, 003443, 002552, 003444, 003563, 002020};   // "Score:"
+void gameHeaderClear()
+{
+  display().fillRect(0, 0, SCREEN_W, HEADER_H, SSD1306_BLACK);   // also what sticks out of the field
+  drawBackIcon(ICON_BACK_PAUSE);
+}
+
+void gameHeaderDraw(int score)
+{
+  gameHeaderClear();
+  printCentred(("Score: " + String(score)).c_str(), (HEADER_H - FONT_H) / 2);
+}
+
+// 3 x 5 characters, smaller than the normal font. One octal digit per row, top row first.
 static constexpr uint16_t TINY_DIGIT[] = {075557, 026227, 071747, 071717, 055711,
                                           074717, 074757, 071111, 075757, 075717};
+static constexpr uint16_t TINY_LETTER[] = {                // A..Z
+  025755, 065656, 034443, 065556, 074647, 074644, 034553, 055755, 072227,
+  011152, 055655, 044447, 057755, 065555, 025552, 065644, 025563, 065655,
+  034216, 072222, 055557, 055552, 055775, 055255, 055222, 071247};
 static constexpr int TINY_W = 4;                         // width includes 1 px of trailing space
 
 static void drawTiny(uint16_t glyph, int x, int y)
@@ -39,15 +57,23 @@ static void drawTiny(uint16_t glyph, int x, int y)
       display().drawPixel(x + i % 3, y + i / 3, SSD1306_WHITE);
 }
 
-static constexpr int SCORE_LABEL = ITEM_COUNT(TINY_SCORE) + 1;   // characters before the number, with a space
-
-int gameScoreWidth(int score) { return (SCORE_LABEL + (int)String(score).length()) * TINY_W - 1; }
-
-void gameScoreDraw(int score, int x, int y)
+static uint16_t tinyGlyph(char c)
 {
-  for (int i = 0; i < ITEM_COUNT(TINY_SCORE); i++)
-    drawTiny(TINY_SCORE[i], x + i * TINY_W, y);
-  const String digits(score);
-  for (int i = 0; i < (int)digits.length(); i++)
-    drawTiny(TINY_DIGIT[digits[i] - '0'], x + (SCORE_LABEL + i) * TINY_W, y);
+  if (c >= '0' && c <= '9') return TINY_DIGIT[c - '0'];
+  if (c >= 'A' && c <= 'Z') return TINY_LETTER[c - 'A'];
+  switch (c)
+  {
+    case 'x': return 000525;
+    case '/': return 011244;
+    case '!': return 022202;
+    default:  return 0;
+  }
+}
+
+int gameTinyWidth(const String &text) { return (int)text.length() * TINY_W - 1; }
+
+void gameTinyDraw(const String &text, int x, int y)
+{
+  for (int i = 0; i < (int)text.length(); i++)
+    drawTiny(tinyGlyph(text[i]), x + i * TINY_W, y);
 }

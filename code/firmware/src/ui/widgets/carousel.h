@@ -11,7 +11,7 @@
 // nothing further that way.
 //
 //   static const CarouselItem ITEMS[] = {
-//     {"Lights",   &ICON_LIGHTS,   &lightsPage},     // Centre opens the page
+//     {"Games",    &ICON_GAMES,    &gamesPage},     // Centre opens the page
 //     {"Settings", &ICON_SETTINGS, nullptr, onFoo},  // Centre calls onFoo
 //   };
 //   static Carousel car = {ITEMS, ITEM_COUNT(ITEMS), true};   // true = wrap

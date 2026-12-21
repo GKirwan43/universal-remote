@@ -49,10 +49,10 @@ void uiRender()
   d.clearDisplay();
   if (const Page *p = uiPage())
   {
-    if (p->titleOnly)
+    if (p->header == Header::TitleOnly)
       drawHeaderTitle(p->name);
     else
-      drawHeader(p->name, depth > 1);
+      drawHeader(p->name, depth > 1 ? &ICON_BACK : nullptr, p->header == Header::Full);
     p->draw();
   }
   modalDraw();
@@ -67,12 +67,14 @@ void uiHandle(Button b)
       uiPop();
     return;
   }
+  const Page *p = uiPage();
   if (b == BTN_BACK && depth > 1)
   {
-    uiPop();
+    if (!p->onBack || !p->onBack())
+      uiPop();
     return;
   }
-  if (const Page *p = uiPage())
+  if (p)
     if (p->onButton)
       p->onButton(b);
 }

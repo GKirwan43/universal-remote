@@ -23,4 +23,4 @@ static void draw()
   }
 }
 
-const Page setupPage = {"Setup", draw, nullptr, nullptr, true};
+const Page setupPage = {"Setup", draw, nullptr, nullptr, Header::TitleOnly};

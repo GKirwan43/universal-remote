@@ -8,15 +8,6 @@ static constexpr uint16_t X = 2; // invert
 
 // ============================ Menu icons (32 x 32) ============================
 
-static void drawLights(Adafruit_GFX &g, int x, int y, int)  // bulb
-{
-  g.drawCircle(x + 16, y + 12, 10, W);
-  g.drawFastHLine(x + 11, y + 25, 10, W);
-  g.fillRect(x + 12, y + 27, 8, 2, W);
-  g.fillRect(x + 14, y + 30, 4, 2, W);
-  g.drawFastVLine(x + 16, y + 14, 8, W); // filament
-}
-
 static void drawHomeAssistant(Adafruit_GFX &g, int x, int y, int)  // house with the HA node tree cut out
 {
   // Solid pentagon house: roof from the peak straight into the walls (two triangles: a 2 px peak, symmetric).
@@ -35,27 +26,6 @@ static void drawHomeAssistant(Adafruit_GFX &g, int x, int y, int)  // house with
   }
 }
 
-static void drawScenes(Adafruit_GFX &g, int x, int y, int)  // four-point sparkle
-{
-  g.fillTriangle(x + 16, y + 1,  x + 21, y + 16, x + 11, y + 16, W);
-  g.fillTriangle(x + 16, y + 31, x + 21, y + 16, x + 11, y + 16, W);
-  g.fillTriangle(x + 1,  y + 16, x + 16, y + 11, x + 16, y + 21, W);
-  g.fillTriangle(x + 31, y + 16, x + 16, y + 11, x + 16, y + 21, W);
-}
-
-static void drawMedia(Adafruit_GFX &g, int x, int y, int)  // play button
-{
-  g.drawCircle(x + 16, y + 16, 15, W);
-  g.fillTriangle(x + 12, y + 9, x + 12, y + 23, x + 24, y + 16, W);
-}
-
-static void drawClimate(Adafruit_GFX &g, int x, int y, int)  // thermometer
-{
-  g.drawRoundRect(x + 12, y + 1, 8, 22, 4, W);
-  g.fillCircle(x + 16, y + 25, 6, W);
-  g.fillRect(x + 14, y + 10, 4, 14, W);
-}
-
 static void drawSettings(Adafruit_GFX &g, int x, int y, int)  // gear
 {
   for (int i = 0; i < 8; i++)
@@ -65,51 +35,6 @@ static void drawSettings(Adafruit_GFX &g, int x, int y, int)  // gear
   }
   g.fillCircle(x + 16, y + 16, 10, W);
   g.fillCircle(x + 16, y + 16, 4, K);
-}
-
-static void drawBlinds(Adafruit_GFX &g, int x, int y, int)  // window blinds with a pull cord
-{
-  g.fillRect(x + 2, y + 1, 26, 3, W);
-  for (int i = 0; i < 5; i++)
-    g.fillRect(x + 4, y + 7 + i * 5, 22, 2, W);
-  g.drawFastVLine(x + 29, y + 4, 22, W);
-  g.fillCircle(x + 29, y + 27, 2, W);
-}
-
-static void drawLocks(Adafruit_GFX &g, int x, int y, int)  // padlock
-{
-  g.drawRoundRect(x + 9, y + 2, 14, 18, 6, W);
-  g.drawRoundRect(x + 10, y + 3, 12, 16, 5, W);
-  g.fillRoundRect(x + 5, y + 14, 22, 17, 3, W);
-  g.fillCircle(x + 16, y + 21, 3, K);
-  g.fillRect(x + 15, y + 22, 3, 6, K);
-}
-
-static void drawFans(Adafruit_GFX &g, int x, int y, int)  // three blades in a ring
-{
-  g.drawCircle(x + 16, y + 16, 15, W);
-  for (int i = 0; i < 3; i++)
-  {
-    float a = -(float)M_PI / 2 + i * 2 * (float)M_PI / 3;
-    g.fillCircle(x + 16 + (int)roundf(cosf(a) * 8), y + 16 + (int)roundf(sinf(a) * 8), 4, W);
-  }
-  g.fillCircle(x + 16, y + 16, 3, W);
-}
-
-static void drawCameras(Adafruit_GFX &g, int x, int y, int)  // camera
-{
-  g.fillRect(x + 10, y + 4, 10, 5, W);
-  g.drawRoundRect(x + 1, y + 8, 30, 20, 3, W);
-  g.drawCircle(x + 16, y + 18, 7, W);
-  g.fillCircle(x + 16, y + 18, 3, W);
-}
-
-static void drawPower(Adafruit_GFX &g, int x, int y, int)  // power symbol
-{
-  g.drawCircle(x + 16, y + 17, 13, W);
-  g.drawCircle(x + 16, y + 17, 12, W);
-  g.fillRect(x + 11, y + 0, 10, 11, K); // gap in the ring
-  g.fillRect(x + 15, y + 1, 3, 15, W);
 }
 
 // Spotify logo: a disc with three arcs cut out, widest on top. Each arc is drawn a column at a time;
@@ -137,17 +62,8 @@ static void drawGames(Adafruit_GFX &g, int x, int y, int)  // gamepad: body, two
   g.fillRect(x + 24, y + 11, 3, 3, K);
 }
 
-const Icon ICON_LIGHTS   = makeIcon(32, 32, drawLights);
 const Icon ICON_HOME_ASSISTANT = makeIcon(32, 32, drawHomeAssistant);
-const Icon ICON_SCENES   = makeIcon(32, 32, drawScenes);
-const Icon ICON_MEDIA    = makeIcon(32, 32, drawMedia);
-const Icon ICON_CLIMATE  = makeIcon(32, 32, drawClimate);
 const Icon ICON_SETTINGS = makeIcon(32, 32, drawSettings);
-const Icon ICON_BLINDS   = makeIcon(32, 32, drawBlinds);
-const Icon ICON_LOCKS    = makeIcon(32, 32, drawLocks);
-const Icon ICON_FANS     = makeIcon(32, 32, drawFans);
-const Icon ICON_CAMERAS  = makeIcon(32, 32, drawCameras);
-const Icon ICON_POWER    = makeIcon(32, 32, drawPower);
 const Icon ICON_SPOTIFY  = makeIcon(32, 32, drawSpotifyLogo);
 const Icon ICON_GAMES    = makeIcon(32, 32, drawGames);
 
@@ -192,17 +108,24 @@ static const uint8_t SM_WIFI[] = {0x00, 0x3C, 0x42, 0x99, 0x24, 0x08, 0x00, 0x00
 static const uint8_t SM_INFO[] = {0x30, 0x30, 0x00, 0x30, 0x30, 0x30, 0x30, 0x30};
 static const uint8_t SM_SNAKE[] = {0x00, 0x07, 0x77, 0x54, 0x54, 0x54, 0xDC, 0x00};
 static const uint8_t SM_BIRD[] = {0x00, 0x3C, 0x7A, 0xFE, 0x8F, 0x7C, 0x38, 0x00};
+static const uint8_t SM_SHIP[] = {0x00, 0xC0, 0x70, 0x3C, 0x3F, 0x3C, 0x70, 0xC0};
+static const uint8_t SM_BOX[] = {0x3F, 0x43, 0xFD, 0x85, 0x85, 0x85, 0x86, 0xFC};
 
 const Icon ICON_SM_WIFI = makeBitmapIcon(8, 8, SM_WIFI);
 const Icon ICON_SM_INFO = makeBitmapIcon(8, 8, SM_INFO);
 const Icon ICON_SM_SNAKE = makeBitmapIcon(8, 8, SM_SNAKE);
 const Icon ICON_SM_BIRD = makeBitmapIcon(8, 8, SM_BIRD);
+const Icon ICON_SM_SHIP = makeBitmapIcon(8, 8, SM_SHIP);
+const Icon ICON_SM_BOX = makeBitmapIcon(8, 8, SM_BOX);
 
 // ============================ Header ============================
 
 // Back marker: 2 px stroke "<", 5 x 7.
 static const uint8_t BACK[] = {0x18, 0x30, 0x60, 0xC0, 0x60, 0x30, 0x18};
 const Icon ICON_BACK = makeBitmapIcon(5, 7, BACK);
+
+static const uint8_t BACK_PAUSE[] = {0xD8, 0xD8, 0xD8, 0xD8, 0xD8, 0xD8, 0xD8};
+const Icon ICON_BACK_PAUSE = makeBitmapIcon(5, 7, BACK_PAUSE);
 
 // ============================ Status icons ============================
 

@@ -33,6 +33,8 @@ void storeClearSpotify();                            // disconnect (keeps nothin
 // ---- Games ----
 constexpr char BEST_SNAKE[]  = "snake_best";         // one flash key per game (at most 15 characters)
 constexpr char BEST_FLAPPY[] = "flappy_best";
+constexpr char BEST_GLIDER[] = "glider_best";
+constexpr char BEST_BLASTER[] = "blaster_best";
 int storeGetBest(const char *game);                  // best score, 0 if never played
 void storeSetBest(const char *game, int score);
 

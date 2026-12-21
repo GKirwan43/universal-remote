@@ -3,22 +3,18 @@
 
 // The speaker: a passive buzzer driven with a square wave, one note at a time.
 // Pin is PIN_BUZZER in config/board.h; with -1 every call here does nothing.
-//
-// Tunes are RTTTL strings (the classic ringtone format), so they can be pasted from the web:
-//
-//   "Name:d=4,o=5,b=120:c,d,e,8f,8g,2a.,p,c6"
-//          |   |   |     '- notes: [length]note[#][octave][.], comma separated
-//          |   |   '- tempo, quarter notes per minute
-//          |   '- default octave (a4 = 440 Hz)
-//          '- default length (1 = whole, 2, 4, 8, 16, 32)
-//   note = a..g, or p for a rest; # = sharp; . = 1.5x as long.
-//
-// Playback is non-blocking: call soundUpdate() every loop.
 
 void soundBegin();
-void soundUpdate();
+void soundUpdate();                         // call every loop: ends a beep on time
 
-void soundPlay(const char *rtttl);          // start a tune (replaces whatever is playing)
-void soundTone(uint16_t hz, uint16_t ms);   // one beep (replaces whatever is playing)
-void soundStop();
-bool soundPlaying();
+void soundTone(uint16_t hz, uint16_t ms);   // one beep, without waiting for it (replaces the one that is playing)
+
+// Or something that makes up what to play as it goes, such as a game's music. It is asked for the next
+// SOUND_TICK_MS on a timer of its own, so it keeps time while a frame is being drawn; it must be quick, and
+// what it shares with the rest of the program must be safe to read from there. Beeps are silent while there
+// is one.
+constexpr uint32_t SOUND_TICK_MS = 8;
+constexpr uint16_t SOUND_LOUD = 512;        // the loudest: high for half of each wave (of 1024)
+struct SoundOut { uint16_t hz, duty; };     // hz 0 = silence; a lower duty is quieter and thinner
+using SoundSource = SoundOut (*)();
+void soundSource(SoundSource source);       // null = none; once this returns the old one isn't called any more

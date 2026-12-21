@@ -5,21 +5,14 @@ const snakePage = (() => {
   const FIELD_X = idiv(SCREEN_W - FIELD_W, 2), FIELD_Y = BODY_Y + idiv(BODY_H - FIELD_H, 2);
   const SLOW_MS = 210, FAST_MS = 110, SPEEDUP_MS = 3;
 
-  const game = new SnakeGame();
-  let state = "Ready", best = 0, lastStep = 0, pausedAt = 0;
-
-  function saveBest() {
-    if (game.score <= best) return;
-    best = game.score;
-    storeSetBest(BEST_SNAKE, best);
-  }
+  const game = new SnakeGame(), session = new GameSession(BEST_SNAKE);
 
   function step() {
     const before = game.score, alive = game.step();
     if (game.score > before) soundTone(1320, 30);
     if (alive) return;
-    state = "Over";
-    saveBest();
+    session.end(game.score);
+    session.over();
     soundTone(220, 250);
   }
 
@@ -27,33 +20,9 @@ const snakePage = (() => {
 
   // The snake moves a cell per step but is drawn gliding there a pixel at a time: how far into the
   // current step it is, 0..CELL px.
-  const slidePx = () => Math.min(CELL, idiv((millis() - lastStep) * CELL, stepMs()));
-
-  function run() {
-    if (state !== "Playing") return;
-    const now = millis(), ms = stepMs();
-    if (now - lastStep >= ms) {
-      lastStep += ms;                                 // not `now`: a late frame would make the snake stutter
-      if (now - lastStep >= ms) lastStep = now;       // held up for long: don't rush to catch up
-      step();
-    }
-    animRequestFrameIn(Math.max(0, Math.ceil((slidePx() + 1) * stepMs() / CELL) - (millis() - lastStep)));
-  }
+  const slidePx = () => Math.min(CELL, idiv(session.intoStep() * CELL, stepMs()));
 
   // ---- drawing
-  // Is cell `c` under (or touching) a score `w` px wide at `x`, along the top of the field?
-  function underScore(c, x, w) {
-    const cx = FIELD_X + c.x * CELL;
-    return c.y * CELL <= GAME_SCORE_H && cx + INK >= x && cx <= x + w;
-  }
-  // Top centre; top right, then top left, while the snake or the food is there; hidden if all are taken.
-  function drawScore() {
-    const w = gameScoreWidth(game.score);
-    const x = [idiv(SCREEN_W - w, 2), FIELD_X + FIELD_W - w, FIELD_X]
-      .find(x => ![game.food, ...game.body].some(c => underScore(c, x, w)));
-    if (x !== undefined) gameScoreDraw(game.score, x, FIELD_Y);
-  }
-
   // `px` of the way from a cell to the one next to it.
   const slide = (from, to, px) =>
     ({ x: FIELD_X + from.x * CELL + (to.x - from.x) * px, y: FIELD_Y + from.y * CELL + (to.y - from.y) * px });
@@ -64,7 +33,6 @@ const snakePage = (() => {
   function drawField() {
     const d = display;
     d.drawRect(FIELD_X - 2, FIELD_Y - 2, FIELD_W + 4, FIELD_H + 4, 1);
-    drawScore();
     const R = idiv(INK, 2), ball = pointOf(game.food);   // the food first, so the head slides over it
     d.fillCircle(ball.x + R, ball.y + R, R, 1);
     // The head slides out of body[1] into body[0], and the tail out of body[len] into the last segment.
@@ -77,35 +45,35 @@ const snakePage = (() => {
   }
 
   // ---- page
-  function pressCentre() {
-    if (state === "Playing") { state = "Paused"; pausedAt = millis() - lastStep; return; }
-    if (state === "Over") game.reset();
-    lastStep = millis() - (state === "Paused" ? pausedAt : 0);
-    state = "Playing";
+  const onBack = () => session.pause();               // when not playing, it leaves
+  function pressCentre() {                            // pauses too
+    if (session.pause()) return;
+    if (session.state === "Over") game.reset();
+    session.play();
   }
 
   return {
-    name: "Snake",
+    name: "Snake", header: "NoStatus",
+    onBack,
     draw() {
-      run();
-      if (state === "Ready") gameStartDraw("Snake");
-      else if (state === "Playing") drawField();
-      else if (state === "Paused") modalBox(["Paused", `Score: ${game.score}`], "Resume");
-      else gameOverDraw(game.won() ? "You win!" : "Game over", game.score, best);
+      if (session.stepDue(stepMs())) step();
+      session.drawAgainAt(Math.ceil((slidePx() + 1) * stepMs() / CELL));   // when the snake is due to move a pixel
+      if (session.state === "Ready") gameStartDraw("Snake");
+      else if (session.moving()) { drawField(); gameHeaderDraw(game.score); }
+      else if (session.state === "Paused") gamePausedDraw(game.score);
+      else gameOverDraw(game.won() ? "You win!" : "Game over", game.score, session.best);
     },
     onButton(b) {
       if (b === BTN.CENTRE) pressCentre();
-      else if (state !== "Playing") return;
+      else if (session.state !== "Playing") return;
       else if (b === BTN.UP) game.turn(0, -1);
       else if (b === BTN.DOWN) game.turn(0, 1);
       else if (b === BTN.LEFT) game.turn(-1, 0);
       else if (b === BTN.RIGHT) game.turn(1, 0);
     },
     onEnter() {
-      best = storeGetBest(BEST_SNAKE);
-      saveBest();                                     // last visit may have been left mid-game with Back
+      session.enter(game.score);
       game.reset();
-      state = "Ready";
     },
   };
 })();

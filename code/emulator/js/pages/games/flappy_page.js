@@ -5,42 +5,21 @@ const flappyPage = (() => {
   const SLOW_MS = 40, FAST_MS = 30, SPEEDUP_SCORE = 3;
   const CRASH_MS = 700;                               // at least this long, so a late flap doesn't press "Play again"
 
-  const game = new FlappyGame();
-  let state = "Ready", best = 0, lastStep = 0, pausedAt = 0, crashedAt = 0;
-
-  function saveBest() {
-    if (game.score <= best) return;
-    best = game.score;
-    storeSetBest(BEST_FLAPPY, best);
-  }
+  const game = new FlappyGame(), session = new GameSession(BEST_FLAPPY);
 
   function step() {
-    if (state === "Crashed") {
-      if (!game.fall() && millis() - crashedAt >= CRASH_MS) state = "Over";
+    if (session.state === "Ending") {
+      if (!game.fall() && session.endingFor(CRASH_MS)) session.over();
       return;
     }
     const before = game.score, alive = game.step();
     if (game.score > before) soundTone(1320, 30);
     if (alive) return;
-    state = "Crashed";
-    crashedAt = millis();
-    saveBest();
+    session.end(game.score);
     soundTone(220, 250);
   }
 
-  const moving = () => state === "Playing" || state === "Crashed";
   const stepMs = () => Math.max(FAST_MS, SLOW_MS - idiv(game.score, SPEEDUP_SCORE));
-
-  function run() {
-    if (!moving()) return;
-    const now = millis(), ms = stepMs();
-    if (now - lastStep >= ms) {
-      lastStep += ms;                                 // not `now`: a late frame would slow the game down
-      if (now - lastStep >= ms) lastStep = now;       // held up for long: don't rush to catch up
-      step();
-    }
-    animRequestFrameIn(Math.max(0, stepMs() - (millis() - lastStep)));
-  }
 
   // ---- drawing
   const BIRD_WING_UP = [0x3C, 0x7A, 0x8E, 0xFF, 0x7C, 0x38];
@@ -63,41 +42,35 @@ const flappyPage = (() => {
     d.drawFastHLine(0, GROUND_Y, SCREEN_W, 1);
     // The dashes follow the pipes. 8 px apart, which divides the pipe spacing, so they never jump.
     for (let x = (game.pipes[0].x & 7) - 8; x < SCREEN_W; x += 8) d.drawFastHLine(x, GROUND_Y + 1, 4, 1);
-    // Score, top centre, on a dark box as the pipes pass behind it. The bird never gets there.
-    const w = gameScoreWidth(game.score), x = idiv(SCREEN_W - w, 2);
-    d.fillRect(x - 2, BODY_Y, w + 4, GAME_SCORE_H + 1, 0);
-    gameScoreDraw(game.score, x, BODY_Y);
     d.drawBitmap(F.BIRD_X, BODY_Y + game.birdY(), game.rising() ? BIRD_WING_DOWN : BIRD_WING_UP, F.BIRD_W, F.BIRD_H, 1);
   }
 
   // ---- page
-  function pressCentre() {
-    if (state === "Over") game.reset();
-    lastStep = millis() - (state === "Paused" ? pausedAt : 0);
-    state = "Playing";
-  }
+  const onBack = () => session.pause();               // when not playing, it leaves
 
   return {
-    name: "Flappy Bird",
+    name: "Flappy Bird", header: "NoStatus",
+    onBack,
     draw() {
-      run();
-      if (state === "Ready") gameStartDraw("Flappy");   // the full name doesn't fit in large text
-      else if (moving()) drawField();
-      else if (state === "Paused") modalBox(["Paused", `Score: ${game.score}`], "Resume");
-      else gameOverDraw("Game over", game.score, best);
+      if (session.stepDue(stepMs())) step();
+      session.drawAgainAt(stepMs());
+      if (session.state === "Ready") gameStartDraw("Flappy Bird");
+      else if (session.moving()) { drawField(); gameHeaderDraw(game.score); }
+      else if (session.state === "Paused") gamePausedDraw(game.score);
+      else gameOverDraw("Game over", game.score, session.best);
     },
     onButton(b) {
-      if (state === "Playing") {
+      if (session.state === "Playing") {
         if (b === BTN.CENTRE || b === BTN.UP) { game.flap(); soundTone(660, 15); }
-        else if (b === BTN.DOWN) { state = "Paused"; pausedAt = millis() - lastStep; }
+        else if (b === BTN.DOWN) session.pause();
+      } else if (b === BTN.CENTRE && session.state !== "Ending") {
+        if (session.state === "Over") game.reset();
+        session.play();
       }
-      else if (b === BTN.CENTRE && state !== "Crashed") pressCentre();
     },
     onEnter() {
-      best = storeGetBest(BEST_FLAPPY);
-      saveBest();                                     // last visit may have been left mid-game with Back
+      session.enter(game.score);
       game.reset();
-      state = "Ready";
     },
   };
 })();

@@ -70,6 +70,11 @@ class Gfx {
       px = x;
     }
   }
+  drawCircle(x0, y0, r, c) {
+    this.drawPixel(x0, y0 + r, c); this.drawPixel(x0, y0 - r, c);
+    this.drawPixel(x0 + r, y0, c); this.drawPixel(x0 - r, y0, c);
+    this.drawCircleHelper(x0, y0, r, 15, c);
+  }
   fillCircle(x0, y0, r, c) {
     this.drawFastVLine(x0, y0 - r, 2 * r + 1, c);
     this.fillCircleHelper(x0, y0, r, 3, 0, c);

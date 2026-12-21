@@ -38,17 +38,8 @@ void drawIcon(Adafruit_GFX &g, const Icon &icon, int x, int y, int value = 0);
 // Draw with drawIcon(display(), ICON_FOO, x, y[, value]).
 
 // ---- Menu (32 x 32) ----
-extern const Icon ICON_LIGHTS;
 extern const Icon ICON_HOME_ASSISTANT;
-extern const Icon ICON_SCENES;
-extern const Icon ICON_MEDIA;
-extern const Icon ICON_CLIMATE;
 extern const Icon ICON_SETTINGS;
-extern const Icon ICON_BLINDS;
-extern const Icon ICON_LOCKS;
-extern const Icon ICON_FANS;
-extern const Icon ICON_CAMERAS;
-extern const Icon ICON_POWER;
 extern const Icon ICON_SPOTIFY;             // the Spotify logo
 extern const Icon ICON_GAMES;               // gamepad
 
@@ -67,9 +58,12 @@ extern const Icon ICON_SM_WIFI;
 extern const Icon ICON_SM_INFO;
 extern const Icon ICON_SM_SNAKE;
 extern const Icon ICON_SM_BIRD;
+extern const Icon ICON_SM_SHIP;
+extern const Icon ICON_SM_BOX;
 
 // ---- Header ----
 extern const Icon ICON_BACK;                // 5 x 7, "<" shown when Back is available
+extern const Icon ICON_BACK_PAUSE;          // 5 x 7, shown instead when Back pauses a game
 
 // ---- Status bar (take a value) ----
 extern const Icon ICON_WIFI;                // 11 x 8, value = bars: 0 = disconnected, 1..4

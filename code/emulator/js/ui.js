@@ -13,7 +13,8 @@ function uiRender() {
   display.clearDisplay();
   const p = uiPage();
   if (p) {
-    if (p.titleOnly) drawHeaderTitle(p.name); else drawHeader(p.name, stack.length > 1);
+    if (p.header === "TitleOnly") drawHeaderTitle(p.name);
+    else drawHeader(p.name, stack.length > 1 ? ICON_BACK : null, p.header !== "NoStatus");
     p.draw();
   }
   modalDraw();
@@ -22,7 +23,10 @@ function uiRender() {
 
 function uiHandle(b) {
   if (modalOpen()) { if (modalHandle(b)) uiPop(); return; }
-  if (b === BTN.BACK && stack.length > 1) { uiPop(); return; }
   const p = uiPage();
+  if (b === BTN.BACK && stack.length > 1) {
+    if (!p.onBack || !p.onBack()) uiPop();           // onBack: true = the page dealt with it
+    return;
+  }
   if (p && p.onButton) p.onButton(b);
 }

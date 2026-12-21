@@ -17,8 +17,8 @@ class FlappyGame {
   static FLAP_V = -40;
   static FALL_V = 48;                 // top speed falling
   static FIRST_PIPE_X = 140;
-  // The gap's highest and lowest position: clear of the score at the top, and leaves a stump at the bottom.
-  static GAP_MIN_Y = 10;
+  // The gap's highest and lowest position: leaves a stump of pipe at the top and the bottom.
+  static GAP_MIN_Y = 4;
   static GAP_MAX_Y = FlappyGame.FIELD_H - FlappyGame.PIPE_GAP - 4;
   score = 0;
 
