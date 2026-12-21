@@ -2,7 +2,7 @@
 
 [Back to the main README](../README.md)
 
-A tall rectangular handheld case designed in OpenSCAD. The 0.96" OLED is at the top, six printed button caps (D-pad + Back) are under it, and the XIAO ESP32-C3 sits at the bottom (USB-C out of the bottom wall, so it charges from the bottom). The 702540 battery lies sideways **behind the OLED**. Nothing is stacked behind the buttons, which is what keeps the case thin (layout "B", 18.5 mm with 8 mm switches; the earlier layout was 22 mm).
+A tall rectangular handheld case designed in OpenSCAD. The 0.96" OLED is at the top, six printed button caps (D-pad + Back) are under it, and the XIAO ESP32-C3 sits at the bottom (USB-C out of the bottom wall, so it charges from the bottom). The 702540 battery lies sideways **behind the OLED**. Nothing is stacked behind the buttons, which is what keeps the case thin (layout "B", about 20 mm; the earlier layout was 22 mm).
 
 > **Status: designed and checked in software only.** All parts export as valid STLs and a pairwise overlap check found no collisions, but **nothing has been printed or fit-tested.** Items marked **ASSUMED** below are guesses; measure your real parts and edit the values at the top of `player_case.scad` before printing the full case.
 
@@ -20,7 +20,8 @@ archive/oled_only_case/  the first, simpler OLED-only case (kept for reference)
 | File (in `stl/`) | What it is |
 |---|---|
 | `player_body.stl` | Front shell: OLED window, 6 cap holes, posts, USB-C hole and the XIAO snap-in holder. |
-| `player_button_caps.stl` | The 6 button caps as ONE piece in their real layout, joined by short thin bars so none can turn in its hole. See `previews/linked_caps.png`. |
+| `player_button_caps.stl` | The **white** part of the button caps: the 5 D-pad caps plus the thin bars that join all 6 caps, so none can turn in its hole. Print together with `player_button_back.stl`. See `previews/linked_caps.png`. |
+| `player_button_back.stl` | The **red** part: the Back cap, already lined up with the white part. In Bambu Studio import both STLs at once, answer **Yes** to loading them as a single object with multiple parts, then give each part its filament. They print as one joined piece. |
 | `player_switch_deck.stl` | Flat plate that holds the 6 tactile switches behind the caps. |
 | `player_lid.stl` | Flat back cover: thin locating lip and a stop that backs up the deck's Back-button corner. |
 
@@ -36,10 +37,11 @@ archive/oled_only_case/  the first, simpler OLED-only case (kept for reference)
 
 ## Overall size
 
-- **49 x 100.5 x 18.5 mm** (W x H x D): body 16.5 mm deep + lid 2 mm.
-- Depth is now set by the **button side**: the 8 mm switches (`sw_h`), the 2 mm deck and the trimmed legs end at z = 15.5, plus 1 mm to the lid. The deck, its 3 insert posts and the 4 lid posts all follow `sw_h` automatically. With 5 mm switches the battery stack sets the depth instead and the case is 16.5 mm.
-- Behind the OLED: PCB back at z = 5.2, clip teeth to z = 6.95, **1.2 mm air gap** (`bat_gap`), battery 7.0 mm, 0.3 mm clearance. The extra 1.05 mm behind the battery is filled by three ribs on the lid (`bat_rib_h`, set automatically) so it can't rattle.
-- **Battery holder:** the battery does not touch the screen. It rests on 4 ledges standing on the front wall under its two ends (the battery is 40 mm wide, the OLED only 27.5 mm, so the ends overhang it). Each ledge is 2.7 x 4 mm (`bat_pad_w`, `bat_pad_l`) with a 0.8 mm end stop on the outside that rises 2.5 mm up the battery's end (`bat_stop_t`, `bat_stop_h`), 0.4 mm play per end (`bat_side`). The ledges sit near the battery's corners so the leads and side wires pass between them. The lid ribs press the battery onto the ledges, not onto the OLED. This uses the free depth behind the battery, so the case is still 18.5 mm. See `previews/test_battery.png`.
+- **49 x 100.5 x 19.95 mm** (W x H x D): body 17.95 mm deep + lid 2 mm.
+- Depth is set by the **battery stack** behind the OLED (18.5 mm before `bat_gap` and `bat_z` were raised). The 8 mm switches (`sw_h`), 2 mm deck and trimmed legs end at z = 15.5, 2.45 mm short of the lid.
+- Behind the OLED: PCB back at z = 5.2, clip teeth to z = 6.95, **3.2 mm air gap** (`bat_gap`; 1.2 mm was too little, a blob of glue behind the screen pushed the battery into the lid), battery 7.0 mm, 0.8 mm clearance (`bat_z`, room for the cell to swell). Parts or glue behind the PCB can be up to about 4.9 mm tall. Put a thin piece of soft foam between battery and lid if it rattles.
+- **Lid corners:** the 4 lid posts stop 2 mm short of the lid's screw pads (`lid_post_gap`), so an insert that sits proud can't lift the corners. The lid closes on the case rim; tighten the screws gently, only until it is closed.
+- **Battery holder:** the battery does not touch the screen. It rests on 4 ledges standing on the front wall under its two ends (the battery is 40 mm wide, the OLED only 27.5 mm, so the ends overhang it). Each ledge is 2.7 x 4 mm (`bat_pad_w`, `bat_pad_l`) with a 0.8 mm end stop on the outside that rises 2.5 mm up the battery's end (`bat_stop_t`, `bat_stop_h`), 0.4 mm play per end (`bat_side`). The ledges sit near the battery's corners so the leads and side wires pass between them. The lid keeps the battery from lifting off the ledges (0.8 mm play). See `previews/test_battery.png`.
 - Top to bottom inside: OLED (battery behind it), 5 mm gap, buttons + deck, then the XIAO. The battery sits 2 mm above the deck's top edge (`wire_gap`, a channel for the wires) and 1.4 mm below the top lid posts.
 - **Side wire channels:** 3 mm open on the left and right of the button deck (`side_wire`), 3.4 mm beside the deck screw posts, for the display and battery wires. Raising `side_wire` by 1 mm makes the case 2 mm wider. See `previews/wire_channels.png` (wires in red).
 - Screen window: 22.744 x 11.864 mm (lit area 21.744 x 10.864 plus 0.5 mm margin each side), with a 1.2 mm rounded edge curving into it (`win_round`).
@@ -86,10 +88,10 @@ See `previews/oled_clips.png`.
 | Where | Qty | Screw | Range the model allows |
 |---|---|---|---|
 | Deck to its 3 posts (two lower + one in the empty top-row slot; no counterbore: heads sit on the back of the deck; 4.5 mm blind hole, insert in the top 2 mm) | 3 | **M2 x 6** | M2 x 4-6.2 |
-| Lid to the 4 body corner posts (head recessed 1.6 mm in the lid; 5.0 mm blind hole) | 4 | **M2 x 6** | M2 x 3.4-6.1 |
+| Lid to the 4 body corner posts (head recessed 1.6 mm in the lid; 5.0 mm blind hole) | 4 | **M2 x 6** | M2 x 5.4-8.1 |
 | *Only with `oled_mount = "screw"`:* OLED PCB to its 4 posts (screw from behind, **self-tapping straight into the plastic, no insert**; pilot hole 1.4 mm x 2.3 mm deep) | 4 | M1.6 x 3 mm (2.7-3.5) | |
 
-- The M2 x 6 screw is already at the top of what the model allows, so longer M2 screws are not needed (they would bottom out in the deck pocket or hit the front wall). **Shorter ones (M2 x 4 / x 5) also work** for the deck and lid.
+- The M2 x 6 screw is already at the top of what the model allows, so longer M2 screws are not needed (they would bottom out in the deck pocket or hit the front wall). M2 x 4 / x 5 also work for the deck, but the lid needs the full M2 x 6.
 - Only 2 mm of the screw's thread is in the insert (about 1 x diameter): fine for a lid, but do not over-tighten.
 - **The OLED posts cannot use M2 x 6**: the PCB sits only ~2.4 mm in front of the window wall, so a 6 mm screw would come out of the front. The module's 2.0 mm holes are also too tight for an M2 thread. That is why the OLED is held by snap clips instead.
 
@@ -99,7 +101,7 @@ See `previews/oled_clips.png`.
 - Symbols are engraved 0.4 mm deep.
 - Layout as seen from the front: Back at top-left, Up top-middle; Left / Centre / Right in the middle row; Down below. Pitch 13 mm (X) and 14 mm (Y).
 - If the caps stick, raise `cap_clr` (default 0.2 mm per side); if they rattle, lower it.
-- The caps are joined into one piece by 6 short straight bars between the flanges (Centre to Up/Down/Left/Right, Back to Up and to the cap below it), so they all stay square in their holes. Each bar is 3 mm wide (`link_w`) and 0.4 mm thick (`link_t`, 2 layers) and lies flat on the bed. If pressing one cap moves its neighbours, lower `link_t` to 0.2 or narrow `link_w`; if the bars snap, raise `link_t`. `cap_link = false` gives the old 6 loose caps. **Untested.**
+- The caps are joined into one piece by 6 short straight bars between the flanges (Centre to Up/Down/Left/Right, Back to Up and to the cap below it). The bars are white; the two at Back run 3 mm in under its red flange (`link_tuck`), so the red layers print on top of them and hold the two colours together. The caps stay square in their holes. Each bar is 3 mm wide (`link_w`) and 0.4 mm thick (`link_t`, 2 layers) and lies flat on the bed. If pressing one cap moves its neighbours, lower `link_t` to 0.2 or narrow `link_w`; if the bars snap, raise `link_t`. `cap_link = false` gives loose caps. **Untested.**
 
 ## Suggested pins (XIAO ESP32-C3)
 
@@ -144,7 +146,7 @@ Wire each switch between its pin and GND (one shared ground bus) and use `INPUT_
 
 ## Editing the design
 
-Open `player_case.scad` in OpenSCAD and change the values at the top (all in mm), then press F6 and File > Export > STL (test parts go in `test_prints/`). Set `part` to `body`, `caps`, `deck`, `lid`, `test_cap`, `test_oled`, `test_top`, `test_top_lid`, `test_bottom`, `test_bottom_lid`, `test_buttons`, `test_port`, `test_battery`, `both` (print layout) or `assembly` (ghost preview). The console prints checks: insert-pocket floor thickness, screw length ranges, and overall size.
+Open `player_case.scad` in OpenSCAD and change the values at the top (all in mm), then press F6 and File > Export > STL (test parts go in `test_prints/`). Set `part` to `body`, `caps`, `cap_back`, `caps_preview`, `deck`, `lid`, `test_cap`, `test_oled`, `test_top`, `test_top_lid`, `test_bottom`, `test_bottom_lid`, `test_buttons`, `test_port`, `test_battery`, `both` (print layout) or `assembly` (ghost preview). The console prints checks: insert-pocket floor thickness, screw length ranges, and overall size.
 
 Coordinate note: z = 0 is the front face and z grows toward the back; because you look at the front from -Z, +X appears on your **left** when viewing the front.
 
